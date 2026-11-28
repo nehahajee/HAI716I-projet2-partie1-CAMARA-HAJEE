@@ -1,1 +1,261 @@
-# Journal de bord — HAJEE
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{graphicx}
+
+\title{Journal de bord -- Projet 2 partie 2 : le jeu du tee-shirt\\HAI716I}
+\author{Neha HAJEE}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section{Organisation du binôme}
+Nous avons choisi le sujet B qui porte sur le jeu du tee-shirt, parmi les trois qui sont proposés. Nous simulons une population d'agents
+qui doivent se mettre d'accord sur une convention, la même couleur pour tous, sans avoir de chef et sans vue d'ensemble. Pour cette
+partie du projet, nous avons choisi de nous répartir les tâches via des issues GitHub. Pour ma partie, je m'occupe de l'implémentation du moteur
+(\texttt{jeu.py}), des expériences et des mesures (\texttt{experiences.py}), des tests du moteur (\texttt{test\_moteur.py}) et des modifications
+Voisinage et Gains asymétriques. Zéinab s'occupe de l'implémentation de l'interface (\texttt{interface.py}), des règles de mise à jour
+(\texttt{regles.py}), de leurs tests et des modifications Têtus et Mémoire.
+En commun, nous avons travaillé sur l'intégration de nos deux parties, le README et le rendu.
+Nous avons opté pour cette répartition en particulier car le moteur et les règles ne communiquent que par un contrat commun, l'interface.
+C'est donc le même principe que celui que nous avons suivi à la partie 1.
+
+
+\section{Étape 0 -- Contrat entre moteur et règles}
+\subsection{Interface commune}
+Le fichier \texttt{interface.py} définit le contrat partagé entre le moteur et les règles. Les constantes \texttt{ROUGE} et
+\texttt{BLEU} remplacent les chaînes littérales dans tout le code. La classe \texttt{Observation} encapsule une rencontre du point
+de vue d'un agent : sa couleur, la couleur de son partenaire et le gain obtenu. La classe abstraite \texttt{RegleMiseAJour} sert de
+classe mère à toutes les règles ; chaque sous-classe redéfinit \texttt{choisir\_couleur(memoire, couleur\_actuelle, rng)}, qui
+renvoie la nouvelle couleur. L'implémentation par défaut lève \texttt{NotImplementedError}, et la méthode \texttt{reset} est un
+crochet vide destiné aux règles avec état interne. La classe \texttt{ParametresSimulation} regroupe le nombre d'agents, le nombre
+maximal de tours et la graine.
+
+La signature de \texttt{choisir\_couleur} ne donne accès qu'à la mémoire locale de l'agent et à sa couleur courante : aucune
+information globale sur la population n'est exposée, conformément à la contrainte d'absence de vue d'ensemble. Le générateur
+pseudo-aléatoire \texttt{rng} est instancié une seule fois par le moteur et injecté en paramètre, ce qui garantit la
+reproductibilité des simulations à graine fixée.
+
+\subsection{Écarts avec le plan initial}
+L'issue \#8 prévoyait des couleurs \texttt{"R"}/\texttt{"B"}, une mémoire sous forme de liste de tuples et des règles
+implémentées comme fonctions. Le choix final s'est porté sur des classes : l'accès par attribut
+(\texttt{obs.couleur\_partenaire}) est plus lisible et moins sujet aux erreurs que l'accès par indice (\texttt{obs[1]}), et
+l'héritage depuis une classe mère reprend le modèle de \texttt{Strategie} de la partie 1. La classe \texttt{Agent}, initialement
+dupliquée dans l'interface, est désormais définie uniquement dans \texttt{jeu.py} : l'interface se limite au contrat, l'agent
+relève du moteur.
+
+\section{Protocole}
+\subsection{Paramètres retenus}
+% À compléter avec experiences.py : taille de la population, nombre maximal de tours, nombre de graines,
+% longueur de la mémoire, et la raison de chaque choix.
+\subsection{Graines et reproductibilité}
+% À compléter : un seul random.Random(graine) par partie, graines utilisées pour les mesures.
+
+\section{Étape 1 -- Le jeu de base}
+\subsection{Objectif}
+Cette étape consiste à simuler le jeu du tee-shirt du cours 5. Une population d'agents porte au premier tour un tee-shirt
+rouge ou bleu tiré au hasard. À chaque tour, les agents sont appariés au hasard ; chacun ne voit que la couleur de son
+partenaire et gagne si elle est identique à la sienne. Après le tour, chaque agent garde ou change sa couleur selon sa règle
+de mise à jour, à partir de sa seule mémoire. La mesure principale est le nombre de tours nécessaires pour que tous les
+agents portent la même couleur, avec un nombre maximal de tours pour les parties qui ne convergent pas.
+
+\subsection{Modélisation du moteur}
+\subsubsection{Classe Agent}
+La classe \texttt{Agent} modélise un joueur. Ses attributs sont \texttt{couleur} (chaîne \texttt{ROUGE} ou \texttt{BLEU},
+le tee-shirt porté), \texttt{memoire} (liste d'objets \texttt{Observation}, initialisée vide et propre à chaque instance) et
+\texttt{regle} (instance de \texttt{RegleMiseAJour} injectée par le constructeur). La méthode \texttt{ajout\_observation} ajoute une
+observation en fin de mémoire ; \texttt{mettre\_a\_jour(rng)} délègue le choix de la couleur à \texttt{regle.choisir\_couleur} puis
+l'affecte. La règle est un attribut d'instance et non une méthode de classe, ce qui permet d'attribuer des règles différentes
+selon les agents (nécessaire pour la modification Têtus). La couleur initiale est fournie par l'appelant : la classe n'effectue
+aucun tirage aléatoire.
+
+Consigne précisée par l'enseignant : ni règle de décision globale ni mémoire globale. Une même règle peut être utilisée par
+tous les agents, puisqu'elle est appliquée à la mémoire locale de chacun. En revanche, une instance de règle partagée ne doit
+pas conserver d'état interne, sous peine de constituer une mémoire globale implicite.
+
+\subsubsection{Population}
+La fonction \texttt{creer\_population(n, regle, rng)} crée \texttt{n} instances d'\texttt{Agent}. La couleur initiale de
+chacun est tirée par \texttt{rng.choice([ROUGE, BLEU])}, ce qui correspond au tirage au hasard du premier tour. La même
+instance de règle est transmise à tous les agents ; c'est sans risque puisque les règles ne conservent aucun état interne et
+ne lisent que la mémoire de l'agent qui les appelle.
+
+\subsubsection{Formation des paires}
+La fonction \texttt{former\_paires(agents, rng)} travaille sur une copie de la liste (\texttt{list(agents)}), afin de ne pas
+modifier l'ordre de la population, la mélange avec \texttt{rng.shuffle}, puis la découpe en couples d'agents consécutifs.
+Chaque agent appartient donc à au plus une paire par tour. Lorsque \texttt{n} est impair, le dernier agent du mélange reste
+sans partenaire ; le mélange étant refait à chaque tour, ce n'est pas toujours le même agent.
+
+\subsubsection{Déroulement d'un tour}
+La fonction \texttt{jouer\_tour} est écrite en deux boucles sur les paires. La première calcule le gain ($+1$ si les deux
+couleurs sont identiques, $-1$ sinon) et ajoute à chaque agent une \texttt{Observation} de son propre point de vue. La seconde
+appelle \texttt{mettre\_a\_jour} sur chaque agent. Cette séparation garantit une mise à jour simultanée : toutes les
+observations du tour sont enregistrées avant qu'un seul agent ne change de couleur. L'agent laissé seul n'observe rien et
+garde sa couleur.
+
+\subsubsection{Partie complète et convergence}
+La fonction \texttt{jouer\_partie(n, regle, max\_tours, graine)} crée l'unique générateur \texttt{random.Random(graine)} de la
+partie, la population, puis enregistre dans \texttt{historique} la proportion d'agents rouges avant le premier tour et après
+chaque tour. Cette proportion sert uniquement à la mesure et n'est jamais transmise aux agents. La convergence
+(\texttt{est\_converge}) est atteinte lorsque l'ensemble des couleurs portées ne contient qu'un élément. Elle est testée une
+première fois avant la boucle, une population déjà unanime ayant convergé en 0 tour, puis après chaque tour. La fonction
+renvoie un dictionnaire contenant \texttt{converge}, \texttt{tours}, \texttt{couleur} (\texttt{None} en cas de
+non-convergence) et \texttt{historique}.
+
+\subsection{Tests du moteur}
+Les tests du moteur (\texttt{test\_moteur.py}, \texttt{unittest}) utilisent une règle de test, \texttt{CopierPartenaire}, qui
+adopte la couleur du dernier partenaire. Elle est définie dans le fichier de test afin de tester le moteur indépendamment des
+règles de \texttt{regles.py}. Les 13 tests couvrent la création de la population, l'indépendance des mémoires (absence de
+mémoire globale), la formation des paires pour \texttt{n} pair et impair, les gains, l'agent isolé, la convergence, la
+proportion de rouges, la reproductibilité à graine fixée et le cas d'une population déjà unanime.
+
+Le test central est celui de la mise à jour simultanée : un agent rouge et un agent bleu appliquant \texttt{CopierPartenaire}
+doivent échanger leurs couleurs. Avec une mise à jour séquentielle, le second copierait la nouvelle couleur du premier et les
+deux finiraient identiques.
+
+Commande : \texttt{cd partie2 \&\& python3 -m unittest -v test\_moteur.py}. Résultat : 13 tests, tous réussis.
+% \begin{figure}[h]
+%   \centering
+%   \includegraphics[width=0.7\linewidth]{captures/etape1_tests_moteur.png}
+%   \caption{Exécution des tests du moteur.}
+% \end{figure}
+
+Une partie lancée avec \texttt{CopierPartenaire} ne converge jamais. Dans une paire de même couleur, rien ne change ; dans une
+paire mixte, les deux agents échangent leurs couleurs. Le nombre de rouges est donc invariant d'un tour à l'autre, ce que
+confirme l'historique constant observé sur plusieurs graines. Cette règle convient pour tester le moteur, pas pour étudier la
+convergence.
+
+\texttt{regles.py} contient une règle équivalente (\texttt{RegleCopiePartenaire}). La règle de test est néanmoins conservée
+dans \texttt{test\_moteur.py} : un test unitaire du moteur ne doit pas dépendre d'un autre module, sans quoi une erreur dans
+une règle ferait échouer les tests du moteur. Les règles sont testées séparément dans \texttt{test\_regles.py}. Le
+fonctionnement conjoint du moteur et des quatre règles relève d'un test d'intégration, prévu dans \texttt{test\_integration.py}.
+
+\subsection{Règles du cours utilisées}
+Les deux règles du cours ont été implémentées par Zéinab dans \texttt{regles.py} ; elles sont issues de la diapositive 49 du
+cours 5 (Shoham et Tennenholtz, 1992). Toutes deux sont sans état interne et ne lisent que la mémoire de l'agent.
+
+\paragraph{Majorité simple (\texttt{RegleMajoriteSimple}).} L'agent adopte la couleur qu'il a le plus souvent observée chez ses
+partenaires sur l'ensemble de sa mémoire ; en cas d'égalité, il conserve sa couleur. La règle devrait bien fonctionner
+lorsqu'une couleur est nettement majoritaire au départ, par effet d'entraînement : plus une couleur est portée, plus elle est
+observée, plus elle est adoptée. Elle devrait être plus lente lorsque la population part d'une répartition proche de 50/50, et
+la mémoire complète introduit une inertie : les observations anciennes freinent un changement tardif.
+
+\paragraph{Plus forte récompense cumulée (\texttt{RegleHCR}).} L'agent compare la somme des gains obtenus en portant chaque
+couleur et adopte celle qui a le plus rapporté ; en cas d'égalité, il conserve sa couleur. Selon le cours, cette règle
+\og converge presque sûrement \fg{}.
+
+Un premier essai exploratoire (50 agents, 500 tours au plus, graines 0 à 49), réalisé avec le barème du moteur à ce stade
+(1 en cas de succès, 0 en cas d'échec), contredit le cours : aucune partie ne converge et la proportion de rouges reste
+égale à sa valeur initiale. Un agent n'ayant jamais porté l'autre couleur a un gain cumulé nul pour celle-ci, tandis que sa
+couleur actuelle a un gain positif ou nul. Le critère strict n'est donc jamais satisfait et chaque agent conserve sa couleur
+initiale. Le problème vient de l'absence de pénalité en cas d'échec : la diapositive précise seulement qu'on \og gagne \fg{}
+si les couleurs sont identiques, sans fixer la valeur d'un échec. Avec un barème $+1/-1$, une couleur qui échoue accumule un
+gain négatif et la couleur non essayée, à 0, devient préférable ; le même essai donne alors 50 parties convergées sur 50.
+
+Avec ce barème symétrique, HCR et la majorité simple prennent la même décision à chaque tour. En notant $n_{XY}$ le nombre de
+rencontres où l'agent portait $X$ face à un partenaire portant $Y$ :
+\[
+G_R - G_B = (n_{RR} - n_{RB}) - (n_{BB} - n_{BR}) = (n_{RR} + n_{BR}) - (n_{RB} + n_{BB}),
+\]
+soit le nombre de partenaires rouges observés moins le nombre de partenaires bleus observés, qui est exactement le critère de
+la majorité simple, égalités comprises. L'essai exploratoire le confirme : mêmes parties, mêmes nombres de tours. Les deux
+règles ne peuvent se distinguer que lorsque les couleurs ne rapportent pas autant, ce qui sera le cas avec la modification
+Gains asymétriques.
+
+\subsection{Mesures}
+% Ce qu'on cherche à mesurer, puis la modélisation de experiences.py : options en ligne de commande, boucle sur les graines,
+% statistiques calculées (taux de convergence, tours moyen/médian, couleur gagnante), export CSV, graphique.
+
+\subsection{Résultats}
+% Tableau des résultats par règle + capture + commande exacte avec graines.
+
+\subsection{Quelle couleur l'emporte ?}
+% Répartition rouge/bleu sur de nombreuses graines et explication (symétrie des couleurs, rôle de la proportion initiale).
+
+\section{Étape 2 -- Nouvelles règles}
+\subsection{Objectif}
+Cette étape ajoute deux règles absentes du cours et les compare aux règles de l'étape 1, avec les mêmes paramètres et les
+mêmes graines, pour déterminer laquelle converge le plus vite, laquelle converge le plus sûrement, et pourquoi.
+
+\subsection{Règles ajoutées}
+Les deux règles ont été implémentées par Zéinab dans \texttt{regles.py}.
+
+\paragraph{Copie du partenaire (\texttt{RegleCopiePartenaire}).} L'agent adopte la couleur de son dernier partenaire. Comme
+pour la règle de test du moteur, le nombre de rouges est invariant : dans une paire mixte, les deux agents échangent leurs
+couleurs. La règle ne peut donc pas converger, sauf si la population est unanime dès le départ, ce que confirme l'essai
+exploratoire (aucune partie convergée sur 50). Elle sert de point de comparaison négatif : imiter sans agréger plusieurs
+observations ne suffit pas à faire émerger une convention.
+
+\paragraph{Majorité récente (\texttt{RegleMajoriteRecente}).} L'agent applique la majorité simple à ses trois dernières
+observations seulement. La fenêtre courte supprime l'inertie de la mémoire complète : la règle devrait réagir plus vite à une
+tendance, au prix d'une plus grande sensibilité au hasard des rencontres, trois observations étant un échantillon réduit.
+L'essai exploratoire va dans ce sens, avec 16,4 tours en moyenne contre 19,8 pour la majorité simple ; ces chiffres seront
+confirmés par les mesures.
+
+\subsection{Intégration dans les mesures}
+% Comment les règles ont été branchées dans experiences.py (option --regle), aucune modification du moteur nécessaire.
+
+\subsection{Résultats}
+% Tableau + capture + commande avec graines.
+
+\subsection{Comparaison avec l'étape 1}
+% Vitesse de convergence, fiabilité, explication.
+
+\section{Étape 3 -- Modifications du jeu}
+\subsection{Choix des modifications}
+En binôme, les quatre modifications sont appliquées. Voisinage et Gains asymétriques sont traitées dans ce journal, car elles
+portent sur le moteur : la première modifie la formation des paires, la seconde le calcul des gains. Têtus et Mémoire, traitées
+par Zéinab, portent principalement sur les règles et la mémoire des agents. Gains asymétriques présente un intérêt
+particulier : c'est la seule situation où HCR et la majorité simple doivent se distinguer.
+
+\subsection{Voisinage}
+\subsubsection{Prédiction}
+% À écrire et commiter AVANT de lancer la moindre simulation.
+\subsubsection{Mise en œuvre}
+% Modélisation : grille ou réseau, appariement avec un voisin libre, agent sans voisin libre qui ne joue pas.
+\subsubsection{Résultats}
+% Tableau + capture + commande avec graines.
+\subsubsection{Analyse de l'écart}
+% Comparaison avec la prédiction et explication.
+
+\subsection{Gains asymétriques}
+\subsubsection{Prédiction}
+% À écrire et commiter AVANT de lancer la moindre simulation.
+\subsubsection{Mise en œuvre}
+% Modélisation : quelle couleur rapporte plus, à quels agents, lien avec le jeu cinéma / concert du cours 4.
+\subsubsection{Résultats}
+% Tableau + capture + commande avec graines.
+\subsubsection{Analyse de l'écart}
+% Comparaison avec la prédiction et explication.
+
+\section{Refaire les résultats}
+
+\section{Impasses et changements de cap}
+Première version de \texttt{Agent} : couleur stockée dans une liste, paramètre \texttt{self} absent des méthodes, règle
+définie comme méthode de classe, constructeur sans paramètres. Ces erreurs ont été corrigées, puis la classe a été adaptée au
+contrat final (appel de \texttt{regle.choisir\_couleur(...)}, mémoire composée d'objets \texttt{Observation}). Conclusion : figer
+l'interface avant l'implémentation.
+
+Des balises Markdown présentes dans \texttt{interface.py} provoquaient une \texttt{SyntaxError} à l'import. Elles ont été
+supprimées. Conclusion : vérifier que chaque module s'importe correctement avant de le pousser sur la branche d'intégration.
+
+Dans une version intermédiaire de \texttt{jouer\_partie}, la boucle des tours était absente et la variable \texttt{tour}
+était utilisée sans être définie ; une seconde version provoquait une \texttt{NameError} (\texttt{agent} au lieu de
+\texttt{agents}) et ne conservait pas la proportion calculée dans l'historique. Le test de convergence avant le premier tour
+avait également disparu, si bien qu'une population unanime au départ renvoyait 1 tour au lieu de 0. Ces cas sont désormais
+couverts par \texttt{test\_deja\_converge} et \texttt{test\_historique\_longueur}.
+
+Le premier barème des gains (1 en cas de succès, 0 en cas d'échec) rendait la règle HCR inopérante : aucune partie ne
+convergeait, chaque agent conservant sa couleur initiale (voir la section sur les règles du cours). Le barème a été remplacé
+par $+1/-1$, ce qui pénalise les échecs. Conclusion : lancer chaque règle avec le moteur dès son intégration, avant les
+mesures, pour détecter ce type d'incohérence.
+
+\section{Bilan}
+
+\end{document}
