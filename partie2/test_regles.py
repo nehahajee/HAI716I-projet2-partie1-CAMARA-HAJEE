@@ -18,6 +18,7 @@ class TestRegleMajoriteSimple(unittest.TestCase):
     def setUp(self):
         self.regle = RegleMajoriteSimple()
 
+
     def test_majorite_rouge(self):
         memoire = [
             Observation(ROUGE, ROUGE, 1),
@@ -29,6 +30,7 @@ class TestRegleMajoriteSimple(unittest.TestCase):
 
         self.assertEqual(resultat, ROUGE)
 
+
     def test_egalite_conserve_couleur(self):
         memoire = [
             Observation(ROUGE, ROUGE, 1),
@@ -38,6 +40,7 @@ class TestRegleMajoriteSimple(unittest.TestCase):
         resultat = self.regle.choisir_couleur(memoire, BLEU, None)
 
         self.assertEqual(resultat, BLEU)
+
 
     def test_memoire_vide(self):
         resultat = self.regle.choisir_couleur([], ROUGE, None)
@@ -50,16 +53,18 @@ class TestRegleHCR(unittest.TestCase):
     def setUp(self):
         self.regle = RegleHCR()
 
+
     def test_choisit_couleur_plus_rentable(self):
         memoire = [
             Observation(ROUGE, ROUGE, 1),
             Observation(ROUGE, BLEU, 0),
-            Observation(BLEU, BLEU, 1)
+            Observation(BLEU, BLEU, 0)
         ]
 
         resultat = self.regle.choisir_couleur(memoire, BLEU, None)
 
         self.assertEqual(resultat, ROUGE)
+
 
     def test_egalite_conserve_couleur(self):
         memoire = [
@@ -70,6 +75,7 @@ class TestRegleHCR(unittest.TestCase):
         resultat = self.regle.choisir_couleur(memoire, BLEU, None)
 
         self.assertEqual(resultat, BLEU)
+
 
     def test_memoire_vide(self):
         resultat = self.regle.choisir_couleur([], ROUGE, None)
@@ -82,6 +88,7 @@ class TestRegleCopiePartenaire(unittest.TestCase):
     def setUp(self):
         self.regle = RegleCopiePartenaire()
 
+
     def test_copie_derniere_couleur_observee(self):
         memoire = [
             Observation(ROUGE, ROUGE, 1),
@@ -93,6 +100,7 @@ class TestRegleCopiePartenaire(unittest.TestCase):
 
         self.assertEqual(resultat, BLEU)
 
+
     def test_memoire_vide(self):
         resultat = self.regle.choisir_couleur([], ROUGE, None)
 
@@ -103,6 +111,7 @@ class TestRegleMajoriteRecente(unittest.TestCase):
 
     def setUp(self):
         self.regle = RegleMajoriteRecente()
+
 
     def test_prend_en_compte_trois_dernieres_observations(self):
         memoire = [
@@ -117,6 +126,7 @@ class TestRegleMajoriteRecente(unittest.TestCase):
 
         self.assertEqual(resultat, BLEU)
 
+
     def test_egalite_conserve_couleur(self):
         memoire = [
             Observation(ROUGE, ROUGE, 1),
@@ -126,6 +136,7 @@ class TestRegleMajoriteRecente(unittest.TestCase):
         resultat = self.regle.choisir_couleur(memoire, ROUGE, None)
 
         self.assertEqual(resultat, ROUGE)
+
 
     def test_memoire_vide(self):
         resultat = self.regle.choisir_couleur([], BLEU, None)

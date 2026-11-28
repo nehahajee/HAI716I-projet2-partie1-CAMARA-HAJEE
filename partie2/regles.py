@@ -71,6 +71,7 @@ class RegleCopiePartenaire(RegleMiseAJour):
     L'agent adopte la dernière couleur observée
     chez son partenaire.
     """
+    
 
     def choisir_couleur(self, memoire, couleur_actuelle, rng):
         if not memoire:
@@ -79,6 +80,7 @@ class RegleCopiePartenaire(RegleMiseAJour):
         derniere_observation = memoire[-1]
 
         return derniere_observation.couleur_partenaire
+
 
 
 class RegleMajoriteRecente(RegleMiseAJour):
