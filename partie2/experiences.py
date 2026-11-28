@@ -68,6 +68,26 @@ def exporter_csv(resultats, chemin):
             ecrivain.writerow([r["graine"], r["converge"], r["tours"], r["couleur"], r["historique"][0]])
 
 
+def tracer(nom_regle, resultats, chemin, nb_courbes=10):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    os.makedirs(os.path.dirname(chemin), exist_ok=True)
+    plt.figure(figsize=(8, 5))
+    for r in resultats[:nb_courbes]:
+        plt.plot(r["historique"], label=f"graine {r['graine']}")
+    plt.axhline(0.5, color="grey", linestyle="--", linewidth=1)
+    plt.ylim(-0.05, 1.05)
+    plt.xlabel("tour")
+    plt.ylabel("proportion de rouges")
+    plt.title(f"Règle {nom_regle} : proportion de rouges au fil des tours")
+    plt.legend(fontsize=7, loc="right")
+    plt.tight_layout()
+    plt.savefig(chemin)
+    plt.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description="Mesures du jeu du tee-shirt")
     parser.add_argument("--regle", default="toutes", choices=list(REGLES) + ["toutes"])
@@ -91,6 +111,7 @@ def main():
         fin = args.seed_depart + args.graines - 1
         chemin = f"resultats/{nom}_n{args.n}_t{args.max_tours}_g{args.seed_depart}-{fin}.csv"
         exporter_csv(resultats, chemin)
+        tracer(nom, resultats, chemin.replace(".csv", ".png"))
 
 
 if __name__ == "__main__":
