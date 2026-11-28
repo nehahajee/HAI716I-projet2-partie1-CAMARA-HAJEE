@@ -52,8 +52,8 @@ class TestMoteur(unittest.TestCase):
         a = Agent(ROUGE, CopierPartenaire())
         b = Agent(BLEU, CopierPartenaire())
         jouer_tour([a, b], random.Random(1))
-        self.assertEqual(a.memoire[-1].gain, 0)
-        self.assertEqual(b.memoire[-1].gain, 0)
+        self.assertEqual(a.memoire[-1].gain, -1)
+        self.assertEqual(b.memoire[-1].gain, -1)
         self.assertEqual(a.memoire[-1].couleur_personnelle, ROUGE)
         self.assertEqual(a.memoire[-1].couleur_partenaire, BLEU)
 

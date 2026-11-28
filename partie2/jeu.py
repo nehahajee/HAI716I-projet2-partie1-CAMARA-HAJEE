@@ -38,7 +38,7 @@ def jouer_tour(agents, rng):
         if a.couleur == b.couleur:
             gain = 1
         else:
-            gain = 0
+            gain = -1
         a.ajout_observation(Observation(a.couleur, b.couleur, gain))
         b.ajout_observation(Observation(b.couleur, a.couleur, gain))
 

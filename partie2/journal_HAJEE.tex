@@ -93,8 +93,8 @@ Chaque agent appartient donc à au plus une paire par tour. Lorsque \texttt{n} e
 sans partenaire ; le mélange étant refait à chaque tour, ce n'est pas toujours le même agent.
 
 \subsubsection{Déroulement d'un tour}
-La fonction \texttt{jouer\_tour} est écrite en deux boucles sur les paires. La première calcule le gain (1 si les deux
-couleurs sont identiques, 0 sinon) et ajoute à chaque agent une \texttt{Observation} de son propre point de vue. La seconde
+La fonction \texttt{jouer\_tour} est écrite en deux boucles sur les paires. La première calcule le gain ($+1$ si les deux
+couleurs sont identiques, $-1$ sinon) et ajoute à chaque agent une \texttt{Observation} de son propre point de vue. La seconde
 appelle \texttt{mettre\_a\_jour} sur chaque agent. Cette séparation garantit une mise à jour simultanée : toutes les
 observations du tour sont enregistrées avant qu'un seul agent ne change de couleur. L'agent laissé seul n'observe rien et
 garde sa couleur.
