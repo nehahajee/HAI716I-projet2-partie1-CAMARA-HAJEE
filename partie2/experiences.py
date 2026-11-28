@@ -3,23 +3,25 @@ import csv
 import os
 import statistics
 
+from interface import ROUGE, BLEU
 from jeu import jouer_partie
 from regles import RegleMajoriteSimple, RegleHCR, RegleCopiePartenaire, RegleMajoriteRecente
-from interface import ROUGE, BLEU
 
 REGLES = {"majorite": RegleMajoriteSimple,
           "hcr": RegleHCR,
           "copie": RegleCopiePartenaire,
           "recente": RegleMajoriteRecente}
 
+
 def lancer_serie(nom_regle, n, max_tours, graines):
     regle = REGLES[nom_regle]()
-    res = []
+    resultats = []
     for graine in graines:
         r = jouer_partie(n, regle, max_tours, graine)
-        r["graine"] = graine 
-        res.append(r)
-    return res
+        r["graine"] = graine
+        resultats.append(r)
+    return resultats
+
 
 def statistiques(resultats):
     convergees = [r for r in resultats if r["converge"]]
@@ -31,7 +33,7 @@ def statistiques(resultats):
     rouge = sum(1 for r in convergees if r["couleur"] == ROUGE)
     bleu = sum(1 for r in convergees if r["couleur"] == BLEU)
 
-    if tours: 
+    if tours:
         moyenne = round(statistics.mean(tours), 1)
         mediane = statistics.median(tours)
         min_tours = min(tours)
@@ -39,17 +41,35 @@ def statistiques(resultats):
     else:
         moyenne = mediane = min_tours = max_tours = None
 
+    majorite_gagne = sum(1 for r in convergees
+                         if (r["historique"][0] > 0.5 and r["couleur"] == ROUGE)
+                         or (r["historique"][0] < 0.5 and r["couleur"] == BLEU))
+    sans_egalite = sum(1 for r in convergees if r["historique"][0] != 0.5)
+
     return {"total": total, "nb_convergees": nb_convergees, "taux": taux,
             "moyenne": moyenne, "mediane": mediane, "min": min_tours, "max": max_tours,
-            "rouge": rouge, "bleu": bleu}
+            "rouge": rouge, "bleu": bleu,
+            "majorite_gagne": majorite_gagne, "sans_egalite": sans_egalite}
+
 
 def afficher(nom_regle, stats):
     print(f"{nom_regle:8} : {stats['nb_convergees']}/{stats['total']} convergées | "
           f"tours moy {stats['moyenne']}, méd {stats['mediane']} (min {stats['min']}, max {stats['max']}) | "
-          f"rouge {stats['rouge']}, bleu {stats['bleu']}")
+          f"rouge {stats['rouge']}, bleu {stats['bleu']} | "
+          f"majorité initiale gagne {stats['majorite_gagne']}/{stats['sans_egalite']}")
+
+
+def exporter_csv(resultats, chemin):
+    os.makedirs(os.path.dirname(chemin), exist_ok=True)
+    with open(chemin, "w", newline="") as f:
+        ecrivain = csv.writer(f)
+        ecrivain.writerow(["graine", "converge", "tours", "couleur", "rouges_initial"])
+        for r in resultats:
+            ecrivain.writerow([r["graine"], r["converge"], r["tours"], r["couleur"], r["historique"][0]])
+
 
 def main():
-    parser = argparse.ArgumentParser(description="Mesures du jeu du tee-shirt:")
+    parser = argparse.ArgumentParser(description="Mesures du jeu du tee-shirt")
     parser.add_argument("--regle", default="toutes", choices=list(REGLES) + ["toutes"])
     parser.add_argument("--n", type=int, default=30)
     parser.add_argument("--max-tours", type=int, default=300)
@@ -61,13 +81,17 @@ def main():
 
     if args.regle == "toutes":
         noms = list(REGLES)
-    else: 
+    else:
         noms = [args.regle]
 
-    for nom in noms: 
+    for nom in noms:
         resultats = lancer_serie(nom, args.n, args.max_tours, graines)
         stats = statistiques(resultats)
         afficher(nom, stats)
+        fin = args.seed_depart + args.graines - 1
+        chemin = f"resultats/{nom}_n{args.n}_t{args.max_tours}_g{args.seed_depart}-{fin}.csv"
+        exporter_csv(resultats, chemin)
+
 
 if __name__ == "__main__":
     main()
