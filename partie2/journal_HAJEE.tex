@@ -293,7 +293,21 @@ particulier : c'est la seule situation où HCR et la majorité simple doivent se
 
 \subsection{Voisinage}
 \subsubsection{Prédiction}
-% À écrire et commiter AVANT de lancer la moindre simulation.
+Les agents sont placés sur une grille de $6 \times 5$ cases pour $n = 30$. Leurs voisins sont les agents situés en
+haut, en bas, à gauche et à droite ; un agent sur un bord en a donc moins de quatre. À chaque tour, les agents sont parcourus
+dans un ordre aléatoire, et chacun ne peut jouer qu'avec un voisin qui n'a pas encore de partenaire, tiré au hasard. Un agent
+qui n'a plus de voisin libre ne joue pas ce tour. Les paramètres sont ceux de l'étape 1 (300 tours au maximum, graines 0 à 69),
+avec HCR, la majorité simple et la majorité récente, comparées à l'appariement au hasard.
+
+La convergence sera plus lente, avec au moins deux fois plus de tours en médiane qu'à l'étape 1
+(17 tours). Une partie des simulations, de l'ordre de 10 à 30\,\%, risque de ne pas converger avant 300 tours, surtout avec la
+majorité simple ; la majorité récente devrait mieux résister.
+
+Une couleur se propage désormais de proche en proche, au lieu de circuler dans toute la population. Cette
+propagation devrait faire apparaître des taches de couleur sur la grille. Ces taches peuvent se figer, surtout avec la
+majorité simple. Avec sa mémoire complète, un agent entouré de voisins de sa couleur accumule des observations qui la
+confirment, et la frontière entre deux taches ne bouge plus. Enfin, comme certains agents restent sans voisin libre, il y a
+moins de parties jouées par tour, ce qui ralentit aussi la convergence.
 \subsubsection{Mise en œuvre}
 % Modélisation : grille ou réseau, appariement avec un voisin libre, agent sans voisin libre qui ne joue pas.
 \subsubsection{Résultats}
@@ -303,7 +317,23 @@ particulier : c'est la seule situation où HCR et la majorité simple doivent se
 
 \subsection{Gains asymétriques}
 \subsubsection{Prédiction}
-% À écrire et commiter AVANT de lancer la moindre simulation.
+Tous les agents veulent se coordonner, mais certains préfèrent une des deux couleurs, comme dans le jeu
+cinéma / concert du cours 4. Il y a donc toujours deux équilibres, tous en rouge ou tous en bleu, mais ils ne rapportent pas
+autant à tout le monde. Une part $p$ des agents est \og pro-rouge \fg{}, et lorsqu'ils réussissent en rouge, ils gagnent $+2$ au
+lieu de $+1$. Les autres agents gardent les gains habituels ($+1$ en cas de succès, $-1$ en cas d'échec). On fait varier $p$
+(0, 25, 50 et 75\,\%), avec les paramètres de l'étape 1 ($n = 30$, 300 tours au maximum, graines 0 à 69), et on compare HCR
+et la majorité simple.
+
+La majorité simple devrait donner exactement les mêmes résultats qu'à l'étape 1, quel que soit
+$p$, avec 40 victoires rouges sur 70. HCR devrait se distinguer de la majorité simple dès que $p > 0$, et le rouge devrait gagner
+de plus en plus souvent quand $p$ augmente, par exemple plus de 80\,\% des parties pour $p = 75\,\%$, y compris des parties où
+le rouge est minoritaire au départ. Les deux règles devraient continuer à converger dans presque toutes les parties.
+
+La majorité simple ne lit que la couleur des partenaires, jamais les gains, la modification ne la touche
+donc pas. HCR, au contraire, compare les gains cumulés. Les agents pro-rouge accumulent plus de gains en rouge, donc ils restent en
+rouge plus longtemps et passent au rouge plus vite, ce qui entraîne les autres. La convergence devrait rester atteinte, car les
+deux couleurs sont toujours des équilibres. Même un agent pro-rouge a intérêt à porter le bleu si tout le monde est en bleu,
+puisqu'il gagne alors $+1$ au lieu de $-1$.
 \subsubsection{Mise en œuvre}
 % Modélisation : quelle couleur rapporte plus, à quels agents, lien avec le jeu cinéma / concert du cours 4.
 \subsubsection{Résultats}
