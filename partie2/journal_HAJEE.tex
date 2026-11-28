@@ -53,10 +53,24 @@ relève du moteur.
 
 \section{Protocole}
 \subsection{Paramètres retenus}
-% À compléter avec experiences.py : taille de la population, nombre maximal de tours, nombre de graines,
-% longueur de la mémoire, et la raison de chaque choix.
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Paramètre & Valeur & Raison \\
+\midrule
+Population & $n = 30$ & convergence en plusieurs tours, simulation rapide \\
+Tours maximum & 300 & largement au-dessus du maximum observé (59 tours) \\
+Graines & 70 (0 à 69) & moyennes et répartition rouge/bleu stables \\
+Gains & $+1$ / $-1$ & sans pénalité, HCR ne converge pas (voir Impasses) \\
+Mémoire & illimitée & 3 observations pour la majorité récente \\
+\bottomrule
+\end{tabular}
+\end{center}
+
 \subsection{Graines et reproductibilité}
-% À compléter : un seul random.Random(graine) par partie, graines utilisées pour les mesures.
+Chaque partie crée un seul générateur \texttt{random.Random(graine)}, transmis à toutes les fonctions ; le module
+\texttt{random} global n'est jamais utilisé. Deux lancements de la même commande donnent exactement la même sortie, ce que
+vérifie \texttt{test\_reproductibilite}.
 
 \section{Étape 1 -- Le jeu de base}
 \subsection{Objectif}
@@ -120,11 +134,11 @@ doivent échanger leurs couleurs. Avec une mise à jour séquentielle, le second
 deux finiraient identiques.
 
 Commande : \texttt{cd partie2 \&\& python3 -m unittest -v test\_moteur.py}. Résultat : 13 tests, tous réussis.
-% \begin{figure}[h]
-%   \centering
-%   \includegraphics[width=0.7\linewidth]{captures/etape1_tests_moteur.png}
-%   \caption{Exécution des tests du moteur.}
-% \end{figure}
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.8\linewidth]{captures/etape1_tests_moteur.png}
+  \caption{Exécution des tests du moteur.}
+\end{figure}
 
 Une partie lancée avec \texttt{CopierPartenaire} ne converge jamais. Dans une paire de même couleur, rien ne change ; dans une
 paire mixte, les deux agents échangent leurs couleurs. Le nombre de rouges est donc invariant d'un tour à l'autre, ce que
@@ -164,19 +178,59 @@ rencontres où l'agent portait $X$ face à un partenaire portant $Y$ :
 G_R - G_B = (n_{RR} - n_{RB}) - (n_{BB} - n_{BR}) = (n_{RR} + n_{BR}) - (n_{RB} + n_{BB}),
 \]
 soit le nombre de partenaires rouges observés moins le nombre de partenaires bleus observés, qui est exactement le critère de
-la majorité simple, égalités comprises. L'essai exploratoire le confirme : mêmes parties, mêmes nombres de tours. Les deux
+la majorité simple, égalités comprises. Les mesures le confirment : les deux règles donnent des résultats identiques partie
+par partie. Les deux
 règles ne peuvent se distinguer que lorsque les couleurs ne rapportent pas autant, ce qui sera le cas avec la modification
 Gains asymétriques.
 
 \subsection{Mesures}
-% Ce qu'on cherche à mesurer, puis la modélisation de experiences.py : options en ligne de commande, boucle sur les graines,
-% statistiques calculées (taux de convergence, tours moyen/médian, couleur gagnante), export CSV, graphique.
+Une partie isolée ne dit rien de fiable : \texttt{experiences.py} lance une série de parties, une par graine, et en tire des
+statistiques. Le dictionnaire \texttt{REGLES} associe un nom à chaque classe de règle, choisie par l'option \texttt{--regle} ;
+ajouter une règle ne demande aucune modification du moteur. Pour chaque règle, le programme calcule le taux de convergence,
+la moyenne, la médiane, le minimum et le maximum du nombre de tours (sur les seules parties convergées), le nombre de victoires
+de chaque couleur et le nombre de parties gagnées par la couleur majoritaire au départ. La médiane complète la moyenne, que
+quelques parties longues tirent vers le haut. Les résultats sont exportés dans un CSV (une ligne par graine, avec la proportion
+initiale de rouges) et un graphique de l'évolution de la proportion de rouges pour les dix premières graines, dans
+\texttt{resultats/} ; le nom des fichiers contient les paramètres.
 
 \subsection{Résultats}
-% Tableau des résultats par règle + capture + commande exacte avec graines.
+Commande : \texttt{python3 experiences.py --regle toutes --n 30 --max-tours 300 --graines 70}.
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Règle & Convergées & Tours moy. / méd. & Min -- max & Rouge / bleu \\
+\midrule
+Majorité simple & 70/70 & 19,2 / 17 & 5 -- 59 & 40 / 30 \\
+HCR & 70/70 & 19,2 / 17 & 5 -- 59 & 40 / 30 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Les deux règles convergent dans toutes les parties, en 17 tours en médiane, et donnent des résultats identiques partie par
+partie, conformément à l'équivalence démontrée plus haut.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{captures/etape1_mesures.png}
+  \caption{Sortie de \texttt{experiences.py} pour les quatre règles (graines 0 à 69).}
+\end{figure}
 
 \subsection{Quelle couleur l'emporte ?}
-% Répartition rouge/bleu sur de nombreuses graines et explication (symétrie des couleurs, rôle de la proportion initiale).
+Le rouge gagne 40 parties sur 70. Les deux couleurs sont pourtant symétriques dans le code : aucune ne rapporte plus que
+l'autre. La colonne \texttt{rouges\_initial} du CSV donne l'explication : 33 parties démarrent avec une majorité de rouges,
+23 avec une majorité de bleus et 14 à égalité (15 contre 15). Sur les 56 parties sans égalité, 55 sont gagnées par la couleur
+majoritaire au départ ; les parties à égalité se répartissent entre 6 victoires rouges et 8 bleues. La couleur qui l'emporte
+est donc celle que le tirage initial rend majoritaire, par effet d'entraînement : plus une couleur est portée, plus elle est
+observée, plus elle est adoptée. L'avance du rouge reflète seulement les tirages de ces 70 graines.
+
+La seule exception est la graine 6 (figure~\ref{fig:hcr}) : la partie démarre avec 47\,\% de rouges et finit entièrement
+rouge. Près de 50/50, les premières rencontres aléatoires suffisent à inverser la tendance.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.75\linewidth]{captures/etape1_hcr.png}
+  \caption{HCR, proportion de rouges au fil des tours (graines 0 à 9).}
+  \label{fig:hcr}
+\end{figure}
 
 \section{Étape 2 -- Nouvelles règles}
 \subsection{Objectif}
@@ -188,24 +242,47 @@ Les deux règles ont été implémentées par Zéinab dans \texttt{regles.py}.
 
 \paragraph{Copie du partenaire (\texttt{RegleCopiePartenaire}).} L'agent adopte la couleur de son dernier partenaire. Comme
 pour la règle de test du moteur, le nombre de rouges est invariant : dans une paire mixte, les deux agents échangent leurs
-couleurs. La règle ne peut donc pas converger, sauf si la population est unanime dès le départ, ce que confirme l'essai
-exploratoire (aucune partie convergée sur 50). Elle sert de point de comparaison négatif : imiter sans agréger plusieurs
+couleurs. La règle ne peut donc pas converger, sauf si la population est unanime dès le départ. Elle sert de point de comparaison négatif : imiter sans agréger plusieurs
 observations ne suffit pas à faire émerger une convention.
 
 \paragraph{Majorité récente (\texttt{RegleMajoriteRecente}).} L'agent applique la majorité simple à ses trois dernières
 observations seulement. La fenêtre courte supprime l'inertie de la mémoire complète : la règle devrait réagir plus vite à une
 tendance, au prix d'une plus grande sensibilité au hasard des rencontres, trois observations étant un échantillon réduit.
-L'essai exploratoire va dans ce sens, avec 16,4 tours en moyenne contre 19,8 pour la majorité simple ; ces chiffres seront
-confirmés par les mesures.
 
 \subsection{Intégration dans les mesures}
-% Comment les règles ont été branchées dans experiences.py (option --regle), aucune modification du moteur nécessaire.
+Chaque règle a été ajoutée par une ligne dans le dictionnaire \texttt{REGLES}, sans modification du moteur : le contrat de
+l'étape 0 a joué son rôle.
 
 \subsection{Résultats}
-% Tableau + capture + commande avec graines.
+Même commande et mêmes graines qu'à l'étape 1.
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Règle & Convergées & Tours moy. / méd. & Min -- max & Majorité initiale gagne \\
+\midrule
+Majorité simple & 70/70 & 19,2 / 17 & 5 -- 59 & 55/56 \\
+Majorité récente & 70/70 & 14,7 / 14 & 6 -- 31 & 54/56 \\
+Copie du partenaire & 0/70 & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.48\linewidth]{captures/etape2_recente.png}
+  \includegraphics[width=0.48\linewidth]{captures/etape1_copie.png}
+  \caption{Proportion de rouges, majorité récente (à gauche) et copie du partenaire (à droite).}
+\end{figure}
 
 \subsection{Comparaison avec l'étape 1}
-% Vitesse de convergence, fiabilité, explication.
+La majorité récente converge le plus vite : 14 tours en médiane contre 17, et un maximum de 31 contre 59. Avec trois
+observations seulement, les anciennes rencontres ne freinent plus le changement : la mémoire complète crée une inertie que la
+fenêtre courte supprime. Elle est aussi un peu plus sensible au hasard : la majorité initiale perd deux fois (graines 6 et
+66) au lieu d'une.
+
+Pour la sûreté, majorité simple, HCR et majorité récente convergent dans 100\,\% des parties. La copie du partenaire ne
+converge jamais : le nombre de rouges est invariant et les courbes restent plates. Imiter un seul partenaire ne suffit pas, il
+faut agréger plusieurs observations pour qu'une convention émerge.
 
 \section{Étape 3 -- Modifications du jeu}
 \subsection{Choix des modifications}
@@ -235,6 +312,17 @@ particulier : c'est la seule situation où HCR et la majorité simple doivent se
 % Comparaison avec la prédiction et explication.
 
 \section{Refaire les résultats}
+Depuis \texttt{partie2/}, après \texttt{pip install -r requirements.txt} dans un environnement virtuel :
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Résultat & Commande \\
+\midrule
+Tests & \texttt{python3 -m unittest -v test\_moteur.py test\_regles.py} \\
+Étapes 1 et 2 & \texttt{python3 experiences.py --regle toutes --n 30 --max-tours 300 --graines 70} \\
+\bottomrule
+\end{tabular}
+\end{center}
 
 \section{Impasses et changements de cap}
 Première version de \texttt{Agent} : couleur stockée dans une liste, paramètre \texttt{self} absent des méthodes, règle
