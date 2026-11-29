@@ -3,13 +3,15 @@ Tests des règles de mise à jour du jeu du tee-shirt
 """
 
 import unittest
+from random import Random
 
 from interface import Observation, ROUGE, BLEU
 from regles import (
     RegleMajoriteSimple,
     RegleHCR,
     RegleCopiePartenaire,
-    RegleMajoriteRecente
+    RegleMajoriteRecente,
+    RegleTetu
 )
 
 
@@ -57,13 +59,13 @@ class TestRegleHCR(unittest.TestCase):
     def test_choisit_couleur_plus_rentable(self):
         memoire = [
             Observation(ROUGE, ROUGE, 1),
-            Observation(ROUGE, BLEU, 0),
-            Observation(BLEU, BLEU, 0)
+            Observation(ROUGE, BLEU, -1),
+            Observation(BLEU, BLEU, 1)
         ]
 
         resultat = self.regle.choisir_couleur(memoire, BLEU, None)
 
-        self.assertEqual(resultat, ROUGE)
+        self.assertEqual(resultat, BLEU)
 
 
     def test_egalite_conserve_couleur(self):
@@ -81,6 +83,27 @@ class TestRegleHCR(unittest.TestCase):
         resultat = self.regle.choisir_couleur([], ROUGE, None)
 
         self.assertEqual(resultat, ROUGE)
+
+
+    
+    def test_hcr_equivalente_a_majorite_simple(self):
+        memoire = [
+            Observation(ROUGE, ROUGE, 1),
+            Observation(ROUGE, BLEU, -1),
+            Observation(BLEU, BLEU, 1)
+        ]
+
+        resultat_hcr = self.regle.choisir_couleur(
+            memoire, ROUGE, None
+        )
+
+        resultat_majorite = RegleMajoriteSimple().choisir_couleur(
+            memoire, ROUGE, None
+        )
+
+        self.assertEqual(resultat_hcr, BLEU)
+        self.assertEqual(resultat_majorite, BLEU)
+
 
 
 class TestRegleCopiePartenaire(unittest.TestCase):
@@ -143,6 +166,18 @@ class TestRegleMajoriteRecente(unittest.TestCase):
 
         self.assertEqual(resultat, BLEU)
 
+
+class TestRegleTetu(unittest.TestCase):
+
+    def test_conserve_rouge(self):
+        regle = RegleTetu()
+        resultat = regle.choisir_couleur([], ROUGE, Random(1))
+        self.assertEqual(resultat, ROUGE)
+
+    def test_conserve_bleu(self):
+        regle = RegleTetu()
+        resultat = regle.choisir_couleur([], BLEU, Random(1))
+        self.assertEqual(resultat, BLEU)
 
 if __name__ == "__main__":
     unittest.main()

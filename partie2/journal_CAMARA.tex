@@ -9,8 +9,10 @@
 \usepackage[a4paper,margin=2.5cm]{geometry}
 \usepackage{lmodern}
 \usepackage{enumitem}
+\usepackage{graphicx}
 \usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
+\usepackage{booktabs}
 
 % Prévention des débordements horizontaux
 \setlength{\emergencystretch}{3em}
@@ -132,16 +134,35 @@ de l'agent.
 
 \subsubsection{Plus forte récompense cumulée (HCR)}
 
-La règle de la plus forte récompense cumulée consiste à choisir
-la couleur qui a rapporté le plus de gains à l'agent depuis
-le début de la simulation.
+La règle de la plus forte récompense cumulée consiste
+à choisir la couleur qui a rapporté le plus de gains
+à l'agent depuis le début de la simulation.
 
-L'agent compare les gains cumulés obtenus lorsqu'il portait
-chaque couleur et privilégie celle qui lui a rapporté le plus.
+Dans notre implémentation, une rencontre rapporte
+un gain de $+1$ lorsque les deux agents portent
+la même couleur et un gain de $-1$ lorsqu'ils
+portent des couleurs différentes.
 
-En cas d'égalité, nous prévoyons de conserver sa couleur actuelle.
-Il s'agit d'un choix d'implémentation destiné à éviter un
-changement de couleur sans avantage constaté.
+Le gain est ajouté au cumul de la couleur que
+l'agent portait effectivement pendant la rencontre.
+En cas d'égalité entre les gains cumulés,
+l'agent conserve sa couleur actuelle.
+
+Ce choix permet de prendre en compte aussi bien
+les rencontres réussies que les rencontres
+infructueuses.
+
+\paragraph{Origine :}
+Ces deux règles sont présentées dans le support du CM5
+"Communiquer et coopérer", à la diapositive 49, dans
+la partie consacrée aux normes et aux lois sociales.
+Elles constituent les règles de référence de notre étude.
+
+\paragraph{Origine :}
+Ces deux règles sont présentées dans le support du CM5
+"Communiquer et coopérer", à la diapositive 49, dans
+la partie consacrée aux normes et aux lois sociales.
+Elles constituent les règles de référence de notre étude.
 
 \subsection{Règles supplémentaires}
 
@@ -167,6 +188,95 @@ plus anciennes ne sont donc pas prises en compte dans la décision.
 
 Si les deux couleurs ont été observées autant de fois, l'agent
 conserve sa couleur actuelle.
+
+\paragraph{Origine :}
+Ces deux règles ne figurent pas parmi les règles du jeu
+du tee-shirt présentées dans le support du CM5.
+Elles sont étudiées ici comme deux approches supplémentaires :
+l'imitation du dernier partenaire rencontré et la prise
+en compte des observations les plus récentes.
+
+
+
+\subsection{Tests des règles de mise à jour}
+
+Les tests unitaires des règles de mise à jour sont regroupés
+dans le fichier \texttt{test\_regles.py}.
+
+Une première série de tests vérifie les quatre règles
+initiales : majorité simple, HCR, copie du partenaire
+et majorité récente. Ces tests contrôlent notamment
+le comportement lorsque la mémoire est vide, le choix
+de la couleur et la conservation de la couleur actuelle
+en cas d'égalité.
+
+Les 12 tests initiaux ont été exécutés avec succès.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.9\linewidth]
+    {captures/etape1-2_tests_regles.png}
+    \caption{Exécution des tests des quatre règles initiales.}
+    \label{fig:tests-regles-initiaux}
+\end{figure}
+
+À la suite de l'ajout de la règle \texttt{RegleTetu},
+la suite de tests a été complétée afin de vérifier
+que cette règle conserve toujours la couleur actuelle
+de l'agent.
+
+Les 14 tests sont exécutés avec succès.
+
+Commande : \texttt{python -m unittest -v test\_regles.py}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.9\linewidth]
+    {captures/etape3_tests_regles.png}
+    \caption{Exécution des tests des règles après l'ajout de la règle Têtu.}
+    \label{fig:tests-regles-etape3}
+\end{figure}
+
+
+\paragraph{NB:}Avec notre convention de gains et notre méthode
+de calcul, nous constatons que HCR conduit aux
+mêmes décisions que la majorité simple.
+
+En effet, chaque rencontre avec un partenaire
+d'une couleur donnée favorise cette couleur
+dans la comparaison des gains cumulés,
+indépendamment de la couleur portée par l'agent
+au moment de la rencontre.
+
+
+\subsection{Tests des modifications : Têtus et Mémoire}
+
+Des tests complémentaires sont regroupés dans le fichier
+\texttt{test\_etape3.py}. Ils vérifient le fonctionnement
+des deux modifications étudiées.
+
+Pour les agents têtus, nous vérifions que le nombre d'agents
+auxquels la règle Têtu est attribuée correspond au nombre
+demandé et que ces agents conservent leur couleur.
+
+Pour la mémoire, nous vérifions que seules les $k$ dernières
+observations sont conservées lorsque la mémoire est limitée,
+et que toutes les mémoires sont vidées à la période prévue.
+Nous vérifions également la reproductibilité des simulations
+avec ces nouveaux paramètres.
+
+Les six tests de cette suite sont exécutés avec succès.
+
+Commande : \texttt{python -m unittest -v test\_etape3.py}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.9\linewidth]
+    {captures/etape3_test_etape3.png}
+    \caption{Exécution des tests des modifications Têtus et Mémoire.}
+    \label{fig:tests-etape3}
+\end{figure}
+
 
 \section{Hypothèses et prédictions}
 
@@ -225,5 +335,470 @@ cela traduise une véritable tendance dans la population.
 
 Nous nous attendons donc à ce que cette règle soit plus réactive
 que la majorité simple, mais potentiellement moins stable.
+
+
+\subsection{Comparaison prévisionnelle des règles}
+
+Avant les expériences, nous formulons également des
+hypothèses concernant la vitesse et la fiabilité de
+convergence des différentes règles.
+
+Nous faisons l'hypothèse que la copie du partenaire pourrait
+provoquer une propagation rapide des couleurs, car chaque
+agent adopte directement la couleur de son dernier partenaire.
+Cependant, cette rapidité pourrait s'accompagner d'une
+stabilité plus faible.
+
+La majorité simple pourrait conduire à une évolution plus
+progressive, puisqu'elle prend en compte l'ensemble des
+observations disponibles. Nous nous attendons à ce qu'elle
+soit moins sensible à une rencontre isolée.
+
+La majorité récente pourrait réagir plus rapidement aux
+changements de comportement, mais être davantage sensible
+aux fluctuations aléatoires.
+
+Enfin, nous pensons que HCR pourrait favoriser la couleur
+ayant apporté le plus de récompenses à chaque agent.
+Toutefois, son efficacité dépendra de la répartition des
+gains et des expériences passées de chaque agent.
+
+Ces hypothèses seront confrontées aux résultats des
+simulations afin de déterminer quelle règle permet
+d'atteindre un consensus le plus rapidement et laquelle
+permet de l'atteindre le plus sûrement.
+
+
+
+
+\subsection{Modification : agents têtus}
+
+\subsubsection{Choix des paramètres}
+
+Nous retenons une population de 40 agents pour cette expérience.
+Ce choix permet de représenter exactement les proportions
+d'agents têtus étudiées, sans avoir à arrondir leur nombre.
+
+Nous faisons varier cette proportion entre 0\,\%, 5\,\%,
+10\,\% et 20\,\%, ce qui correspond respectivement à
+0, 2, 4 et 8 agents têtus.
+
+La population est initialisée aléatoirement, comme dans
+les expériences précédentes. Les agents têtus conservent
+définitivement leur couleur initiale, mais continuent de
+participer aux rencontres. Les autres agents appliquent
+la règle de majorité simple. Ce choix permet d'étudier
+l'effet de la présence d'agents qui ne changent jamais
+de couleur, sans modifier la règle des autres agents.
+
+Les simulations utilisent 300 tours au maximum et
+70 graines, de 0 à 69. Les mêmes graines sont utilisées
+pour les différentes proportions afin de faciliter
+la comparaison.
+
+\subsubsection{Prédiction}
+
+Nous faisons l'hypothèse que l'augmentation de la
+proportion d'agents têtus diminuera la probabilité
+d'atteindre un consensus.
+
+En effet, dès que deux agents têtus portent des couleurs
+différentes, il devient impossible que toute la population
+adopte une couleur unique, puisque ces deux agents ne
+changeront jamais de couleur.
+
+La couleur initiale des agents têtus étant tirée au hasard,
+la probabilité qu'ils portent tous la même couleur dépend
+de leur nombre. Pour 2 agents têtus, cette probabilité
+est de 50\,\%. Pour 4 agents, elle est de 12,5\,\%, et
+pour 8 agents, elle est d'environ 0,78\,\%.
+
+Ces probabilités constituent des limites supérieures
+à la proportion de simulations pouvant atteindre
+un consensus : même lorsque les agents têtus portent
+tous la même couleur, les autres agents doivent encore
+adopter cette couleur pour que le consensus soit atteint.
+
+Nous nous attendons donc à observer une diminution
+importante du taux de convergence lorsque la proportion
+d'agents têtus augmente. Les parties qui convergeront
+dépendront notamment de la capacité des agents non têtus
+à adopter la couleur portée par les agents têtus.
+
+
+\subsubsection{Mise en œuvre}
+
+La règle \texttt{RegleTetu} a été ajoutée dans
+\texttt{regles.py}. Elle conserve systématiquement la
+couleur actuelle de l'agent.
+
+Lors de la création de la population, le moteur sélectionne
+aléatoirement le nombre d'agents têtus correspondant à la
+proportion étudiée. Ces agents reçoivent la règle
+\texttt{RegleTetu}, tandis que les autres appliquent la
+majorité simple.
+
+Les couleurs initiales restent tirées aléatoirement.
+Les agents têtus continuent de participer aux rencontres,
+mais ne changent jamais de couleur.
+
+Les expériences sont réalisées avec 40 agents, 300 tours
+au maximum et 70 graines, de 0 à 69.
+
+Commande : \texttt{python experiences\_etape3.py}.
+
+
+
+
+\subsubsection{Résultats}
+
+Le tableau suivant présente les résultats obtenus pour
+les différentes proportions d'agents têtus.
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Proportion & Agents têtus & Convergées & Taux & Tours médians \\
+\midrule
+0\,\%  & 0 & 70/70 & 100\,\% & 19 \\
+5\,\%  & 2 & 31/70 & 44,3\,\% & 17 \\
+10\,\% & 4 & 15/70 & 21,4\,\% & 11 \\
+20\,\% & 8 & 1/70 & 1,4\,\% & 9 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Les résultats sont également conservés dans les fichiers CSV
+produits par le programme, afin de pouvoir reproduire et
+vérifier les mesures.
+
+\subsubsection{Analyse de l'écart avec la prédiction}
+
+Nous avions prévu que l'augmentation de la proportion
+d'agents têtus réduirait les possibilités de convergence.
+
+Les résultats obtenus montrent une diminution importante
+du taux de convergence lorsque la proportion d'agents
+têtus augmente. Il passe de 100\,\% sans agent têtu
+à 44,3\,\% avec 5\,\% d'agents têtus, puis à 21,4\,\%
+avec 10\,\% et enfin à seulement 1,4\,\% avec 20\,\%.
+
+Cette évolution s'explique par le fait que les agents
+têtus conservent définitivement leur couleur initiale.
+Lorsque plusieurs agents têtus portent des couleurs
+différentes, un consensus global devient impossible.
+
+Notre prédiction est donc globalement confirmée :
+l'augmentation de la proportion d'agents têtus réduit
+fortement la probabilité d'atteindre un consensus.
+
+
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.9\linewidth]
+    {captures/etape3_resultats_tetu.png}
+    \caption{Résultats des expériences sur les agents têtus.}
+    \label{fig:etape3_resultats-tetu}
+\end{figure}
+
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.48\linewidth]
+    {resultats/etape3_tetus_0.png}
+    \includegraphics[width=0.48\linewidth]
+    {resultats/etape3_tetus_20.png}
+    \caption{Évolution de la proportion de rouges sans agents têtus
+    et avec 20\,\% d'agents têtus.}
+    \label{fig:comparaison-tetus}
+\end{figure}
+
+
+
+
+
+\subsection{Modification : mémoire}
+
+\subsubsection{Choix des paramètres}
+
+Nous retenons également une population de 40 agents,
+avec un maximum de 300 tours et 70 graines, de 0 à 69.
+La règle de majorité simple est utilisée afin d'étudier
+l'influence de la mémoire sur les décisions des agents.
+
+Deux séries d'expériences sont prévues pour distinguer
+les effets des deux paramètres.
+
+Dans la première série, nous faisons varier la taille
+de la fenêtre de mémoire $k$, en conservant toutes
+les observations sans remise à zéro périodique.
+Les valeurs étudiées sont :
+\[
+k \in \{1, 3, 5, 10\}.
+\]
+Chaque agent ne conserve alors que ses $k$ dernières
+observations.
+
+Dans la deuxième série, nous conservons une mémoire
+sans limite de taille, mais nous la vidons périodiquement.
+Nous faisons varier la période de remise à zéro $T$ :
+\[
+T \in \{5, 10, 20, 50\}.
+\]
+La mémoire de chaque agent est ainsi remise à zéro
+tous les $T$ tours.
+
+Cette séparation permet d'étudier indépendamment
+l'influence de la taille de la mémoire et celle
+de la fréquence de son effacement.
+
+\subsubsection{Prédiction}
+
+Nous faisons l'hypothèse que la taille de la fenêtre
+de mémoire influencera à la fois la vitesse de réaction
+et la stabilité des décisions.
+
+Avec une fenêtre très courte, les agents réagiront
+rapidement aux dernières rencontres, mais leurs décisions
+seront davantage sensibles aux fluctuations aléatoires.
+En particulier, avec $k=1$, chaque agent adoptera
+la couleur de son dernier partenaire. Cette situation
+correspond à la règle de copie du partenaire, pour laquelle
+le nombre total d'agents rouges reste invariant.
+Nous nous attendons donc à ce qu'aucune convergence
+ne soit observée, sauf lorsque la population est déjà
+unanime au départ.
+
+Lorsque la taille de la fenêtre augmente, les décisions
+prendront en compte davantage d'observations. Nous
+pensons que cela rendra le comportement des agents
+plus stable, mais pourra ralentir leur adaptation
+aux changements de couleur dans la population.
+
+Concernant la remise à zéro, nous faisons l'hypothèse
+qu'une période $T$ courte rendra les agents plus sensibles
+aux rencontres récentes, puisque les observations
+anciennes seront régulièrement supprimées. Cela pourrait
+accélérer certaines évolutions, mais également rendre
+les décisions plus sensibles au hasard.
+
+À l'inverse, une période $T$ plus longue permettra
+de conserver davantage d'informations sur les rencontres
+passées. Nous nous attendons donc à un comportement
+plus proche de celui obtenu avec une mémoire complète,
+avec une inertie potentiellement plus importante.
+
+Les résultats permettront de déterminer dans quelle
+mesure la taille de la fenêtre et la fréquence de
+remise à zéro influencent le taux de convergence
+et le nombre de tours nécessaires pour l'atteindre.
+
+
+\subsubsection{Mise en œuvre}
+
+La gestion de la mémoire a été étendue dans la classe
+\texttt{Agent} du fichier \texttt{jeu.py}.
+
+Une taille maximale $k$ peut désormais être définie.
+Lorsqu'une nouvelle observation est ajoutée et que cette
+limite est dépassée, l'observation la plus ancienne est
+supprimée.
+
+Le moteur permet également de vider périodiquement les
+mémoires. À la fin de chaque tour correspondant à la
+période $T$, les mémoires de tous les agents sont réinitialisées.
+
+Afin de distinguer les effets des deux paramètres, nous
+réalisons deux séries d'expériences :
+\begin{itemize}
+    \item une première série avec plusieurs tailles de
+    mémoire $k$, sans remise à zéro périodique ;
+    \item une deuxième série avec une mémoire sans limite
+    de taille, mais une remise à zéro tous les $T$ tours.
+\end{itemize}
+
+Les simulations utilisent 40 agents, 300 tours au maximum
+et les graines de 0 à 69.
+
+Commande : \texttt{python experiences\_etape3.py}.
+
+\subsubsection{Résultats}
+
+\paragraph{Influence de la taille de mémoire $k$ :}
+
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Taille $k$ & Convergées & Taux & Tours médians \\
+\midrule
+1  & 0/70  & 0\,\%   & -- \\
+3  & 70/70 & 100\,\% & 16 \\
+5  & 70/70 & 100\,\% & 15 \\
+10 & 70/70 & 100\,\% & 18 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La configuration sans limite de taille et sans remise à
+zéro périodique, correspondant à la mémoire complète,
+sert de référence. Elle est représentée par l'expérience
+avec 0\,\% d'agents têtus.
+
+\paragraph{Influence de la période de remise à zéro $T$ :}
+
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Période $T$ & Convergées & Taux & Tours médians \\
+\midrule
+5  & 70/70 & 100\,\% & 20 \\
+10 & 70/70 & 100\,\% & 19 \\
+20 & 70/70 & 100\,\% & 19 \\
+50 & 70/70 & 100\,\% & 19 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{Analyse de l'écart avec la prédiction}
+
+Concernant la période de remise à zéro, les résultats
+montrent que les 70 simulations convergent pour chacune
+des quatre valeurs étudiées.
+
+Le nombre médian de tours est de 20 pour $T=5$,
+contre 19 pour $T=10$, $T=20$ et $T=50$.
+
+La remise à zéro la plus fréquente semble donc légèrement
+ralentir la convergence. Toutefois, les différences
+observées restent faibles.
+
+Notre prédiction est partiellement confirmée :
+la fréquence de remise à zéro a une influence sur
+le comportement des agents, mais son effet sur
+la vitesse de convergence reste limité dans nos expériences.
+
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.9\linewidth]
+    {captures/etape3_resultats_memoire.png}
+    \caption{Résultats des expériences sur la mémoire des agents.}
+    \label{fig:resultats-memoire}
+\end{figure}
+
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.48\linewidth]
+    {resultats/etape3_memoire_k1.png}
+    \includegraphics[width=0.48\linewidth]
+    {resultats/etape3_memoire_k10.png}
+
+    \includegraphics[width=0.48\linewidth]
+    {resultats/etape3_memoire_T5.png}
+    \includegraphics[width=0.48\linewidth]
+    {resultats/etape3_memoire_T50.png}
+
+    \caption{Évolution des proportions de couleurs pour
+    différentes tailles de mémoire et périodes de remise à zéro.}
+    \label{fig:comparaison-memoire}
+\end{figure}
+
+
+\clearpage
+\section{Difficultés rencontrées}
+
+Au cours du développement, nous avons rencontré plusieurs
+difficultés, aussi bien dans la conception que dans
+l'implémentation et l'interprétation des règles.
+
+\subsection{Définition de la règle HCR}
+
+L'une des principales difficultés a concerné
+l'interprétation de la règle de la plus forte récompense
+cumulée (HCR).
+
+Nous nous sommes notamment interrogés sur la manière
+de comptabiliser les gains associés à chaque couleur,
+ainsi que sur le comportement à adopter lorsque
+les gains cumulés sont identiques.
+
+Après avoir sollicité l'avis de l'enseignant, nous avons
+retenu une convention dans laquelle une rencontre
+entre deux agents portant la même couleur rapporte
+$+1$, tandis qu'une rencontre entre deux agents
+portant des couleurs différentes rapporte $-1$.
+En cas d'égalité des gains cumulés, l'agent conserve
+sa couleur actuelle.
+
+Ce choix nous a également permis de constater que,
+dans notre implémentation, HCR conduit aux mêmes
+décisions que la majorité simple.
+
+\subsection{Gestion de la mémoire}
+
+L'ajout de la mémoire limitée et de sa remise à zéro
+périodique a nécessité une attention particulière
+afin de garantir que seules les observations prévues
+soient prises en compte par les règles.
+
+Nous avons notamment dû distinguer la limitation
+du nombre d'observations conservées de la suppression
+périodique de l'ensemble de la mémoire.
+
+\subsection{Interprétation des résultats}
+
+Une autre difficulté a été l'interprétation des
+résultats expérimentaux. Les simulations étant
+soumises à des rencontres et à des initialisations
+aléatoires, les résultats peuvent varier d'une
+graine à une autre.
+
+Nous avons donc utilisé plusieurs graines afin
+d'obtenir des observations plus représentatives
+et de comparer les différentes configurations
+sur un même ensemble de simulations.
+
+
+\section{Conclusion}
+
+Ce projet nous a permis de concevoir et d'étudier
+une simulation multi-agents autour du jeu du tee-shirt.
+Nous avons mis en œuvre plusieurs règles de mise à jour,
+puis étudié leur comportement à travers différentes
+expériences.
+
+Les expériences réalisées nous ont permis d'observer
+l'influence des règles de décision, de la présence
+d'agents têtus et des paramètres liés à la mémoire
+sur l'évolution de la population et l'apparition
+d'un consensus.
+
+Concernant les agents têtus, les résultats montrent
+que l'augmentation de leur proportion réduit fortement
+le taux de convergence. Pour la mémoire, les expériences
+montrent que sa taille et sa période de remise à zéro
+peuvent influencer la vitesse de convergence.
+En particulier, une mémoire limitée à une seule
+observation n'a permis aucune convergence dans les
+70 simulations réalisées.
+
+Ce travail nous a également permis de mieux comprendre
+l'importance des choix de conception et de leur
+justification. Certaines règles peuvent notamment
+présenter des comportements équivalents selon
+la convention retenue pour les gains.
+
+Enfin, ce projet nous a permis de mettre en pratique
+la programmation orientée objet, la conception
+d'interfaces communes, les tests unitaires et
+l'expérimentation reproductible.
+
+Il nous a surtout montré l'intérêt de confronter
+les hypothèses formulées avant les simulations
+aux résultats réellement observés.
+
+
 
 \end{document}

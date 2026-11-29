@@ -53,10 +53,24 @@ relève du moteur.
 
 \section{Protocole}
 \subsection{Paramètres retenus}
-% À compléter avec experiences.py : taille de la population, nombre maximal de tours, nombre de graines,
-% longueur de la mémoire, et la raison de chaque choix.
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Paramètre & Valeur & Raison \\
+\midrule
+Population & $n = 30$ & convergence en plusieurs tours, simulation rapide \\
+Tours maximum & 300 & largement au-dessus du maximum observé (59 tours) \\
+Graines & 70 (0 à 69) & moyennes et répartition rouge/bleu stables \\
+Gains & $+1$ / $-1$ & sans pénalité, HCR ne converge pas (voir Impasses) \\
+Mémoire & illimitée & 3 observations pour la majorité récente \\
+\bottomrule
+\end{tabular}
+\end{center}
+
 \subsection{Graines et reproductibilité}
-% À compléter : un seul random.Random(graine) par partie, graines utilisées pour les mesures.
+Chaque partie crée un seul générateur \texttt{random.Random(graine)}, transmis à toutes les fonctions ; le module
+\texttt{random} global n'est jamais utilisé. Deux lancements de la même commande donnent exactement la même sortie, ce que
+vérifie \texttt{test\_reproductibilite}.
 
 \section{Étape 1 -- Le jeu de base}
 \subsection{Objectif}
@@ -120,11 +134,11 @@ doivent échanger leurs couleurs. Avec une mise à jour séquentielle, le second
 deux finiraient identiques.
 
 Commande : \texttt{cd partie2 \&\& python3 -m unittest -v test\_moteur.py}. Résultat : 13 tests, tous réussis.
-% \begin{figure}[h]
-%   \centering
-%   \includegraphics[width=0.7\linewidth]{captures/etape1_tests_moteur.png}
-%   \caption{Exécution des tests du moteur.}
-% \end{figure}
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.8\linewidth]{captures/etape1_tests_moteur.png}
+  \caption{Exécution des tests du moteur.}
+\end{figure}
 
 Une partie lancée avec \texttt{CopierPartenaire} ne converge jamais. Dans une paire de même couleur, rien ne change ; dans une
 paire mixte, les deux agents échangent leurs couleurs. Le nombre de rouges est donc invariant d'un tour à l'autre, ce que
@@ -133,8 +147,8 @@ convergence.
 
 \texttt{regles.py} contient une règle équivalente (\texttt{RegleCopiePartenaire}). La règle de test est néanmoins conservée
 dans \texttt{test\_moteur.py} : un test unitaire du moteur ne doit pas dépendre d'un autre module, sans quoi une erreur dans
-une règle ferait échouer les tests du moteur. Les règles sont testées séparément dans \texttt{test\_regles.py}. Le
-fonctionnement conjoint du moteur et des quatre règles relève d'un test d'intégration, prévu dans \texttt{test\_integration.py}.
+une règle ferait échouer les tests du moteur. Les règles sont testées séparément dans \texttt{test\_regles.py}, et leur
+fonctionnement avec le moteur est vérifié en lançant \texttt{experiences.py} sur les quatre règles.
 
 \subsection{Règles du cours utilisées}
 Les deux règles du cours ont été implémentées par Zéinab dans \texttt{regles.py} ; elles sont issues de la diapositive 49 du
@@ -164,19 +178,59 @@ rencontres où l'agent portait $X$ face à un partenaire portant $Y$ :
 G_R - G_B = (n_{RR} - n_{RB}) - (n_{BB} - n_{BR}) = (n_{RR} + n_{BR}) - (n_{RB} + n_{BB}),
 \]
 soit le nombre de partenaires rouges observés moins le nombre de partenaires bleus observés, qui est exactement le critère de
-la majorité simple, égalités comprises. L'essai exploratoire le confirme : mêmes parties, mêmes nombres de tours. Les deux
+la majorité simple, égalités comprises. Les mesures le confirment : les deux règles donnent des résultats identiques partie
+par partie. Les deux
 règles ne peuvent se distinguer que lorsque les couleurs ne rapportent pas autant, ce qui sera le cas avec la modification
 Gains asymétriques.
 
 \subsection{Mesures}
-% Ce qu'on cherche à mesurer, puis la modélisation de experiences.py : options en ligne de commande, boucle sur les graines,
-% statistiques calculées (taux de convergence, tours moyen/médian, couleur gagnante), export CSV, graphique.
+Une partie isolée ne dit rien de fiable : \texttt{experiences.py} lance une série de parties, une par graine, et en tire des
+statistiques. Le dictionnaire \texttt{REGLES} associe un nom à chaque classe de règle, choisie par l'option \texttt{-{}-regle} ;
+ajouter une règle ne demande aucune modification du moteur. Pour chaque règle, le programme calcule le taux de convergence,
+la moyenne, la médiane, le minimum et le maximum du nombre de tours (sur les seules parties convergées), le nombre de victoires
+de chaque couleur et le nombre de parties gagnées par la couleur majoritaire au départ. La médiane complète la moyenne, que
+quelques parties longues tirent vers le haut. Les résultats sont exportés dans un CSV (une ligne par graine, avec la proportion
+initiale de rouges) et un graphique de l'évolution de la proportion de rouges pour les dix premières graines, dans
+\texttt{resultats/} ; le nom des fichiers contient les paramètres.
 
 \subsection{Résultats}
-% Tableau des résultats par règle + capture + commande exacte avec graines.
+Commande : \texttt{python3 experiences.py -{}-regle toutes -{}-n 30 -{}-max-tours 300 -{}-graines 70}.
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Règle & Convergées & Tours moy. / méd. & Min -- max & Rouge / bleu \\
+\midrule
+Majorité simple & 70/70 & 19,2 / 17 & 5 -- 59 & 40 / 30 \\
+HCR & 70/70 & 19,2 / 17 & 5 -- 59 & 40 / 30 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Les deux règles convergent dans toutes les parties, en 17 tours en médiane, et donnent des résultats identiques partie par
+partie, conformément à l'équivalence démontrée plus haut.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{captures/etape1_mesures.png}
+  \caption{Sortie de \texttt{experiences.py} pour les quatre règles (graines 0 à 69).}
+\end{figure}
 
 \subsection{Quelle couleur l'emporte ?}
-% Répartition rouge/bleu sur de nombreuses graines et explication (symétrie des couleurs, rôle de la proportion initiale).
+Le rouge gagne 40 parties sur 70. Les deux couleurs sont pourtant symétriques dans le code : aucune ne rapporte plus que
+l'autre. La colonne \texttt{rouges\_initial} du CSV donne l'explication : 33 parties démarrent avec une majorité de rouges,
+23 avec une majorité de bleus et 14 à égalité (15 contre 15). Sur les 56 parties sans égalité, 55 sont gagnées par la couleur
+majoritaire au départ ; les parties à égalité se répartissent entre 6 victoires rouges et 8 bleues. La couleur qui l'emporte
+est donc celle que le tirage initial rend majoritaire, par effet d'entraînement : plus une couleur est portée, plus elle est
+observée, plus elle est adoptée. L'avance du rouge reflète seulement les tirages de ces 70 graines.
+
+La seule exception est la graine 6 (figure~\ref{fig:hcr}) : la partie démarre avec 47\,\% de rouges et finit entièrement
+rouge. Près de 50/50, les premières rencontres aléatoires suffisent à inverser la tendance.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.75\linewidth]{captures/etape1_hcr.png}
+  \caption{HCR, proportion de rouges au fil des tours (graines 0 à 9).}
+  \label{fig:hcr}
+\end{figure}
 
 \section{Étape 2 -- Nouvelles règles}
 \subsection{Objectif}
@@ -188,53 +242,254 @@ Les deux règles ont été implémentées par Zéinab dans \texttt{regles.py}.
 
 \paragraph{Copie du partenaire (\texttt{RegleCopiePartenaire}).} L'agent adopte la couleur de son dernier partenaire. Comme
 pour la règle de test du moteur, le nombre de rouges est invariant : dans une paire mixte, les deux agents échangent leurs
-couleurs. La règle ne peut donc pas converger, sauf si la population est unanime dès le départ, ce que confirme l'essai
-exploratoire (aucune partie convergée sur 50). Elle sert de point de comparaison négatif : imiter sans agréger plusieurs
+couleurs. La règle ne peut donc pas converger, sauf si la population est unanime dès le départ. Elle sert de point de comparaison négatif : imiter sans agréger plusieurs
 observations ne suffit pas à faire émerger une convention.
 
 \paragraph{Majorité récente (\texttt{RegleMajoriteRecente}).} L'agent applique la majorité simple à ses trois dernières
 observations seulement. La fenêtre courte supprime l'inertie de la mémoire complète : la règle devrait réagir plus vite à une
 tendance, au prix d'une plus grande sensibilité au hasard des rencontres, trois observations étant un échantillon réduit.
-L'essai exploratoire va dans ce sens, avec 16,4 tours en moyenne contre 19,8 pour la majorité simple ; ces chiffres seront
-confirmés par les mesures.
 
 \subsection{Intégration dans les mesures}
-% Comment les règles ont été branchées dans experiences.py (option --regle), aucune modification du moteur nécessaire.
+Chaque règle a été ajoutée par une ligne dans le dictionnaire \texttt{REGLES}, sans modification du moteur : le contrat de
+l'étape 0 a joué son rôle.
 
 \subsection{Résultats}
-% Tableau + capture + commande avec graines.
+Même commande et mêmes graines qu'à l'étape 1.
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Règle & Convergées & Tours moy. / méd. & Min -- max & Majorité initiale gagne \\
+\midrule
+Majorité simple & 70/70 & 19,2 / 17 & 5 -- 59 & 55/56 \\
+Majorité récente & 70/70 & 14,7 / 14 & 6 -- 31 & 54/56 \\
+Copie du partenaire & 0/70 & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.48\linewidth]{captures/etape2_recente.png}
+  \includegraphics[width=0.48\linewidth]{captures/etape1_copie.png}
+  \caption{Proportion de rouges, majorité récente (à gauche) et copie du partenaire (à droite).}
+\end{figure}
 
 \subsection{Comparaison avec l'étape 1}
-% Vitesse de convergence, fiabilité, explication.
+La majorité récente converge le plus vite : 14 tours en médiane contre 17, et un maximum de 31 contre 59. Avec trois
+observations seulement, les anciennes rencontres ne freinent plus le changement : la mémoire complète crée une inertie que la
+fenêtre courte supprime. Elle est aussi un peu plus sensible au hasard : la majorité initiale perd deux fois (graines 6 et
+66) au lieu d'une.
+
+Pour la sûreté, majorité simple, HCR et majorité récente convergent dans 100\,\% des parties. La copie du partenaire ne
+converge jamais : le nombre de rouges est invariant et les courbes restent plates. Imiter un seul partenaire ne suffit pas, il
+faut agréger plusieurs observations pour qu'une convention émerge.
 
 \section{Étape 3 -- Modifications du jeu}
 \subsection{Choix des modifications}
 En binôme, les quatre modifications sont appliquées. Voisinage et Gains asymétriques sont traitées dans ce journal, car elles
 portent sur le moteur : la première modifie la formation des paires, la seconde le calcul des gains. Têtus et Mémoire, traitées
-par Zéinab, portent principalement sur les règles et la mémoire des agents. Gains asymétriques présente un intérêt
-particulier : c'est la seule situation où HCR et la majorité simple doivent se distinguer.
+par Zéinab, portent principalement sur les règles et la mémoire des agents. Elles sont décrites dans son journal et
+mesurées avec \texttt{experiences\_etape3.py}, sur une population de 40 agents. Gains asymétriques présente un intérêt
+particulier, car c'est la seule situation où HCR et la majorité simple doivent se distinguer.
 
 \subsection{Voisinage}
 \subsubsection{Prédiction}
-% À écrire et commiter AVANT de lancer la moindre simulation.
+Les agents sont placés sur une grille de $6 \times 5$ cases pour $n = 30$. Leurs voisins sont les agents situés en
+haut, en bas, à gauche et à droite ; un agent sur un bord en a donc moins de quatre. À chaque tour, les agents sont parcourus
+dans un ordre aléatoire, et chacun ne peut jouer qu'avec un voisin qui n'a pas encore de partenaire, tiré au hasard. Un agent
+qui n'a plus de voisin libre ne joue pas ce tour. Les paramètres sont ceux de l'étape 1 (300 tours au maximum, graines 0 à 69),
+avec HCR, la majorité simple et la majorité récente, comparées à l'appariement au hasard.
+
+La convergence sera plus lente, avec au moins deux fois plus de tours en médiane qu'à l'étape 1
+(17 tours). Une partie des simulations, de l'ordre de 10 à 30\,\%, risque de ne pas converger avant 300 tours, surtout avec la
+majorité simple ; la majorité récente devrait mieux résister.
+
+Une couleur se propage désormais de proche en proche, au lieu de circuler dans toute la population. Cette
+propagation devrait faire apparaître des taches de couleur sur la grille. Ces taches peuvent se figer, surtout avec la
+majorité simple. Avec sa mémoire complète, un agent entouré de voisins de sa couleur accumule des observations qui la
+confirment, et la frontière entre deux taches ne bouge plus. Enfin, comme certains agents restent sans voisin libre, il y a
+moins de parties jouées par tour, ce qui ralentit aussi la convergence.
 \subsubsection{Mise en œuvre}
-% Modélisation : grille ou réseau, appariement avec un voisin libre, agent sans voisin libre qui ne joue pas.
+L'agent numéro $i$ occupe la ligne \texttt{i // largeur} et la colonne \texttt{i \% largeur} de la grille. La fonction
+\texttt{voisins} renvoie les agents situés en haut, en bas, à gauche et à droite sans sortir de la grille, si bien qu'un agent
+de coin a deux voisins, un agent de bord trois et un agent central quatre. La fonction \texttt{former\_paires\_voisinage}
+parcourt les agents dans un ordre aléatoire tiré par \texttt{rng}. Chaque agent encore libre choisit au hasard un voisin libre,
+et un agent dont tous les voisins sont déjà appariés ne joue pas ce tour. \texttt{jouer\_tour} et \texttt{jouer\_partie}
+reçoivent un paramètre \texttt{largeur}, qui vaut \texttt{None} par défaut et conserve alors l'appariement au hasard de
+l'étape 1, et \texttt{experiences.py} l'expose par l'option \texttt{-{}-largeur}. Quatre tests ont été ajoutés (voisins d'un coin,
+d'un bord et du centre, paires formées uniquement entre voisins, paires disjointes, identité avec le jeu de base sans
+grille), soit 21 tests réussis.
+
+La copie du partenaire est lancée pour mémoire. Elle ne peut toujours pas converger, puisque les deux agents d'une paire mixte
+échangent leurs couleurs et que le nombre de rouges reste constant, que la paire soit tirée au hasard ou entre voisins.
+
 \subsubsection{Résultats}
-% Tableau + capture + commande avec graines.
+Les mesures ont été lancées avec \texttt{python3 experiences.py -{}-regle toutes -{}-largeur 6}, avec les mêmes paramètres et les
+mêmes graines qu'à l'étape 1 ($n = 30$, 300 tours au maximum, graines 0 à 69).
+\begin{center}
+\begin{tabular}{llcccc}
+\toprule
+Règle & Appariement & Convergées & Tours méd. & Max & Rouge / bleu \\
+\midrule
+Majorité simple et HCR & hasard & 70/70 & 17 & 59 & 40 / 30 \\
+Majorité simple et HCR & grille & 11/70 & 50 & 280 & 7 / 4 \\
+Majorité récente & hasard & 70/70 & 14 & 31 & 45 / 25 \\
+Majorité récente & grille & 67/70 & 41 & 277 & 39 / 28 \\
+Copie du partenaire & les deux & 0/70 & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{captures/etape3_voisinage.png}
+  \caption{Sortie de \texttt{experiences.py -{}-regle toutes -{}-largeur 6}.}
+\end{figure}
+
+Parmi les 59 parties de la majorité simple qui ne convergent pas, 45 sont figées, la proportion de rouges ne bougeant plus du
+tout pendant les 100 derniers tours. Le blocage intervient vers le 106\textsuperscript{e} tour en médiane, avec une proportion
+finale de rouges comprise entre 10 et 93\,\%. La graine 1 en donne un exemple, la grille se figeant avec une tache de onze
+agents rouges dans le coin inférieur droit, entourée d'agents bleus.
+\begin{center}
+\texttt{BBBBBB}\\
+\texttt{BBBBBB}\\
+\texttt{BBBRRR}\\
+\texttt{BBRRRR}\\
+\texttt{BBRRRR}
+\end{center}
+Les trois parties de la majorité récente qui ne convergent pas ne sont pas figées, leur proportion de rouges varie encore au
+300\textsuperscript{e} tour.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.48\linewidth]{captures/etape3_voisinage_majorite.png}
+  \includegraphics[width=0.48\linewidth]{captures/etape3_voisinage_recente.png}
+  \caption{Proportion de rouges sur la grille, majorité simple (à gauche) et majorité récente (à droite), graines 0 à 9.}
+\end{figure}
+
 \subsubsection{Analyse de l'écart}
-% Comparaison avec la prédiction et explication.
+Le sens de la prédiction est confirmé, mais son ampleur a été largement sous-estimée. La convergence est bien plus lente, la
+médiane passant de 17 à 50 tours pour la majorité simple et de 14 à 41 pour la majorité récente, soit environ trois fois plus,
+au-delà du doublement annoncé. La majorité récente résiste nettement mieux, comme prévu. En revanche, la non-convergence
+n'atteint pas 10 à 30\,\% des parties mais 84\,\% pour la majorité simple, qui ne converge que 11 fois sur 70.
+
+L'écart s'explique par la mémoire complète, qui transforme les taches de couleur prévues en zones définitivement figées. Un
+agent situé à l'intérieur d'une tache ne rencontre que des voisins de sa couleur et accumule des observations qui la
+confirment. À la frontière, un agent rencontre les deux couleurs, mais son passé, dominé par sa propre couleur, l'emporte sur
+les quelques observations contraires. Avec le temps, l'écart accumulé dans chaque mémoire ne fait que croître, et plus aucun
+agent ne change de couleur. Sur la grille, chaque agent ne voit qu'un voisinage de quatre agents au plus, qui ne reflète pas la
+composition de la population, et la majorité locale n'a donc aucune raison de coïncider avec la majorité globale.
+
+La majorité récente échappe à ce blocage parce qu'elle oublie. Avec trois observations seulement, un agent de frontière qui
+rencontre deux fois de suite l'autre couleur change d'avis, et les frontières continuent de se déplacer jusqu'à ce qu'une
+couleur occupe toute la grille. Ses trois parties non convergées sont encore en mouvement au dernier tour, il s'agit d'une
+lenteur et non d'un blocage. Ce résultat inverse le classement de l'étape 2, où la mémoire complète ne coûtait que quelques
+tours. Sur une grille, la capacité à oublier devient la condition même de la convergence.
 
 \subsection{Gains asymétriques}
 \subsubsection{Prédiction}
-% À écrire et commiter AVANT de lancer la moindre simulation.
+Tous les agents veulent se coordonner, mais certains préfèrent une des deux couleurs, comme dans le jeu
+cinéma / concert du cours 4. Il y a donc toujours deux équilibres, tous en rouge ou tous en bleu, mais ils ne rapportent pas
+autant à tout le monde. Une part $p$ des agents est \og pro-rouge \fg{}, et lorsqu'ils réussissent en rouge, ils gagnent $+2$ au
+lieu de $+1$. Les autres agents gardent les gains habituels ($+1$ en cas de succès, $-1$ en cas d'échec). On fait varier $p$
+(0, 25, 50 et 75\,\%), avec les paramètres de l'étape 1 ($n = 30$, 300 tours au maximum, graines 0 à 69), et on compare HCR
+et la majorité simple.
+
+La majorité simple devrait donner exactement les mêmes résultats qu'à l'étape 1, quel que soit
+$p$, avec 40 victoires rouges sur 70. HCR devrait se distinguer de la majorité simple dès que $p > 0$, et le rouge devrait gagner
+de plus en plus souvent quand $p$ augmente, par exemple plus de 80\,\% des parties pour $p = 75\,\%$, y compris des parties où
+le rouge est minoritaire au départ. Les deux règles devraient continuer à converger dans presque toutes les parties.
+
+La majorité simple ne lit que la couleur des partenaires, jamais les gains, la modification ne la touche
+donc pas. HCR, au contraire, compare les gains cumulés. Les agents pro-rouge accumulent plus de gains en rouge, donc ils restent en
+rouge plus longtemps et passent au rouge plus vite, ce qui entraîne les autres. La convergence devrait rester atteinte, car les
+deux couleurs sont toujours des équilibres. Même un agent pro-rouge a intérêt à porter le bleu si tout le monde est en bleu,
+puisqu'il gagne alors $+1$ au lieu de $-1$.
 \subsubsection{Mise en œuvre}
-% Modélisation : quelle couleur rapporte plus, à quels agents, lien avec le jeu cinéma / concert du cours 4.
+La classe \texttt{Agent} reçoit un attribut \texttt{bonus\_rouge}, qui vaut 1 par défaut et 2 pour un agent pro-rouge. Le gain
+n'est plus calculé une fois par paire mais une fois par agent, dans la fonction \texttt{calculer\_gain}. Un échec rapporte
+$-1$, une réussite en bleu $+1$ et une réussite en rouge la valeur de \texttt{bonus\_rouge}. Les deux agents d'une même paire
+peuvent donc recevoir des gains différents. Dans \texttt{creer\_population}, les \texttt{int(p * n)} premiers agents sont
+pro-rouge. Ce choix n'ajoute aucun tirage aléatoire, si bien que les couleurs initiales et les paires restent celles de
+l'étape 1 pour une même graine et que seuls les gains changent. Les couleurs étant tirées au hasard, prendre les premiers
+agents n'introduit aucun biais. Les paramètres \texttt{part\_pro\_rouge} et \texttt{bonus} ont des valeurs par défaut qui
+redonnent le jeu de base, et \texttt{experiences.py} les expose par les options \texttt{-{}-part-pro-rouge} et \texttt{-{}-bonus}.
+Quatre tests ont été ajoutés (gain d'un agent pro-rouge en rouge et en bleu, nombre d'agents pro-rouge, identité avec le jeu de
+base pour $p = 0$), soit 17 tests réussis.
+
+Seules HCR et la majorité simple sont comparées. La majorité récente et la copie du partenaire ne lisent pas les gains, elles
+sont donc insensibles à cette modification au même titre que la majorité simple.
+
 \subsubsection{Résultats}
-% Tableau + capture + commande avec graines.
+Les mesures ont été lancées avec \texttt{python3 experiences.py -{}-regle hcr -{}-part-pro-rouge p}, puis la même commande avec
+\texttt{-{}-regle majorite}, pour $p$ valant 0.25, 0.5 et 0.75. La ligne
+$p = 0$ reprend les résultats de l'étape 1. La dernière colonne compte les parties gagnées par le rouge parmi les 23 qui
+démarrent avec une minorité de rouges.
+\begin{center}
+\begin{tabular}{llccccc}
+\toprule
+$p$ & Règle & Convergées & Rouge / bleu & Tours méd. & Max & Rouge minoritaire gagne \\
+\midrule
+0 & les deux & 70/70 & 40 / 30 & 17 & 59 & 1/23 \\
+0,25 & majorité & 70/70 & 40 / 30 & 17 & 59 & 1/23 \\
+0,25 & HCR & 70/70 & 51 / 19 & 19 & 45 & 5/23 \\
+0,5 & majorité & 70/70 & 40 / 30 & 17 & 59 & 1/23 \\
+0,5 & HCR & 70/70 & 56 / 14 & 15 & 76 & 9/23 \\
+0,75 & majorité & 70/70 & 40 / 30 & 17 & 59 & 1/23 \\
+0,75 & HCR & 70/70 & 59 / 11 & 15 & 157 & 12/23 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{captures/etape3_gains.png}
+  \caption{Sortie de \texttt{experiences.py} pour HCR puis la majorité simple, avec $p$ valant 0.25, 0.5 et 0.75.}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.75\linewidth]{captures/etape3_gains_hcr_p075.png}
+  \caption{HCR avec 75\,\% d'agents pro-rouge, proportion de rouges au fil des tours (graines 0 à 9).}
+\end{figure}
+
 \subsubsection{Analyse de l'écart}
-% Comparaison avec la prédiction et explication.
+La prédiction est confirmée sur l'essentiel. La majorité simple donne exactement les mêmes résultats qu'à l'étape 1 pour toutes
+les valeurs de $p$, partie par partie, puisqu'elle ne lit jamais les gains. HCR s'en sépare dès $p = 0.25$, et le rouge gagne
+de plus en plus souvent quand $p$ augmente, avec 51, 56 puis 59 victoires sur 70, soit 84\,\% pour $p = 75\,\%$, au-delà du
+seuil de 80\,\% annoncé. Le rouge l'emporte aussi de plus en plus souvent en partant minoritaire, 12 fois sur 23 pour
+$p = 75\,\%$ contre une seule fois sans bonus. Toutes les parties convergent.
+
+Ce résultat éclaire l'équivalence observée à l'étape 1. Avec des gains symétriques, choisir la couleur qui a le plus rapporté
+revient à choisir la couleur la plus vue, et les deux règles prennent la même décision à chaque tour. Elles ne mesurent pourtant
+pas la même chose. HCR tient compte de ce que rapporte chaque couleur, la majorité simple seulement de ce que l'agent observe.
+Dans un jeu de pure coordination, ces deux informations se confondent, et seule une asymétrie des gains les distingue.
+
+Trois points n'avaient pas été prévus. Le rouge ne gagne pas toujours, puisque le bleu l'emporte encore dans 11 parties pour
+$p = 75\,\%$. Lorsque le bleu est nettement majoritaire au départ, un agent pro-rouge entouré de bleus gagne $+1$ en bleu et
+$-1$ en rouge, et se coordonner lui rapporte plus que porter sa couleur préférée. Les deux équilibres subsistent, le bonus ne
+fait que déplacer le point de bascule. Ensuite, le nombre maximal de tours augmente fortement, de 59 sans bonus à 157 pour
+$p = 75\,\%$, alors que la médiane baisse de 17 à 15. Quand le départ est favorable au rouge, le bonus accélère la convergence,
+mais quand il est favorable au bleu, les agents pro-rouge résistent et la partie devient un bras de fer entre leur préférence
+et la pression de la majorité. Enfin, le bonus ne renverse jamais une majorité rouge, aucune des 33 parties démarrant avec une
+majorité de rouges ne finissant en bleu, ce qui est cohérent avec un bonus qui ne pousse que vers le rouge.
 
 \section{Refaire les résultats}
+Depuis \texttt{partie2/}, après \texttt{pip install -r requirements.txt} dans un environnement virtuel :
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Résultat & Commande \\
+\midrule
+Tests & \texttt{python3 -m unittest -v test\_moteur.py test\_regles.py test\_etape3.py} \\
+Étapes 1 et 2 & \texttt{python3 experiences.py -{}-regle toutes -{}-n 30 -{}-max-tours 300 -{}-graines 70} \\
+Gains asymétriques & \texttt{python3 experiences.py -{}-regle hcr -{}-part-pro-rouge 0.75 -{}-bonus 2} \\
+ & (idem avec \texttt{-{}-regle majorite}, et $p$ valant 0.25 et 0.5) \\
+Voisinage & \texttt{python3 experiences.py -{}-regle toutes -{}-largeur 6} \\
+Têtus et Mémoire & \texttt{python3 experiences\_etape3.py} \\
+\bottomrule
+\end{tabular}
+\end{center}
 
 \section{Impasses et changements de cap}
 Première version de \texttt{Agent} : couleur stockée dans une liste, paramètre \texttt{self} absent des méthodes, règle
@@ -256,6 +511,27 @@ convergeait, chaque agent conservant sa couleur initiale (voir la section sur le
 par $+1/-1$, ce qui pénalise les échecs. Conclusion : lancer chaque règle avec le moteur dès son intégration, avant les
 mesures, pour détecter ce type d'incohérence.
 
+Les modifications Têtus et Mémoire ont été développées sur une version de \texttt{jeu.py} antérieure aux gains asymétriques
+et au voisinage, ce qui a provoqué un conflit lors de la fusion dans \texttt{develop}. Les deux versions ont été réunies en
+conservant tous les paramètres, chacun avec une valeur par défaut, et le calcul du gain par \texttt{calculer\_gain}. Les
+41 tests passent, et chaque série de mesures redonne, partie par partie, les mêmes résultats qu'avant la fusion.
+
 \section{Bilan}
+Le moteur fait émerger une convention sans chef ni vue d'ensemble. Avec l'appariement au hasard, les règles qui agrègent
+plusieurs observations convergent dans toutes les parties, en une vingtaine de tours, et la couleur gagnante est presque
+toujours celle que le tirage initial rend majoritaire. Aucune couleur n'est avantagée par le modèle. Imiter un seul partenaire
+ne suffit pas, la copie du partenaire ne convergeant jamais.
+
+Le résultat le plus marquant concerne HCR et la majorité simple. Avec un barème symétrique, les deux règles prennent exactement
+les mêmes décisions, ce qui a été démontré puis vérifié sur toutes les parties. Elles ne se séparent qu'avec des gains
+asymétriques, où HCR suit l'intérêt des agents alors que la majorité simple n'en tient aucun compte. Le voisinage a montré à
+l'inverse le coût de la mémoire. Sur une grille, une mémoire complète fige des zones de couleur et empêche la convergence dans
+84\,\% des parties, alors qu'une mémoire courte permet aux frontières de continuer à bouger.
+
+Les deux prédictions ont été confirmées dans leur sens mais pas toujours dans leur ampleur, en particulier pour le voisinage,
+où le blocage a été largement sous-estimé. Sur le plan du travail, le contrat de l'étape 0 a permis d'ajouter chaque règle et
+chaque modification par des paramètres facultatifs, sans jamais modifier le comportement du jeu de base, ce que les tests
+vérifient à chaque étape. La principale difficulté a été l'impasse de HCR avec le barème 1/0, qui a montré l'intérêt de lancer
+chaque règle avec le moteur dès son intégration.
 
 \end{document}
