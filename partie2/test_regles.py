@@ -3,6 +3,7 @@ Tests des règles de mise à jour du jeu du tee-shirt
 """
 
 import unittest
+from random import Random
 
 from interface import Observation, ROUGE, BLEU
 from regles import (
@@ -81,6 +82,30 @@ class TestRegleHCR(unittest.TestCase):
         resultat = self.regle.choisir_couleur([], ROUGE, None)
 
         self.assertEqual(resultat, ROUGE)
+
+
+    
+    def test_hcr_differe_de_la_majorite_simple(self):
+        memoire = [
+            Observation(ROUGE, ROUGE, 1),
+            Observation(ROUGE, BLEU, 0),
+            Observation(BLEU, BLEU, 1)
+        ]
+
+        regle_hcr = RegleHCR()
+        regle_majorite = RegleMajoriteSimple()
+
+        resultat_hcr = regle_hcr.choisir_couleur(
+            memoire, ROUGE, Random(1)
+        )
+
+        resultat_majorite = regle_majorite.choisir_couleur(
+            memoire, ROUGE, Random(1)
+        )
+
+        self.assertEqual(resultat_hcr, ROUGE)
+        self.assertEqual(resultat_majorite, BLEU)
+
 
 
 class TestRegleCopiePartenaire(unittest.TestCase):
