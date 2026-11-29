@@ -109,3 +109,11 @@ class RegleMajoriteRecente(RegleMiseAJour):
             return BLEU
 
         return couleur_actuelle
+
+
+# ETAPE 3 : TETU 
+class RegleTetu(RegleMiseAJour):
+    """Un agent têtu conserve toujours sa couleur actuelle"""
+
+    def choisir_couleur(self, memoire, couleur_actuelle, rng):
+        return couleur_actuelle
