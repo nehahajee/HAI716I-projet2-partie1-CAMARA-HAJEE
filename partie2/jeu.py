@@ -64,9 +64,9 @@ def proportion_rouges(agents):
     return sum(1 for a in agents if a.couleur == ROUGE) / len(agents)
 
 
-def jouer_partie(n, regle, max_tours, graine):
+def jouer_partie(n, regle, max_tours, graine, part_pro_rouge=0, bonus=2):
     rng = random.Random(graine)
-    agents = creer_population(n, regle, rng)
+    agents = creer_population(n, regle, rng, part_pro_rouge, bonus)
     historique = [proportion_rouges(agents)]
 
     if est_converge(agents):

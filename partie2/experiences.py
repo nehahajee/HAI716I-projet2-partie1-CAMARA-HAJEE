@@ -13,11 +13,11 @@ REGLES = {"majorite": RegleMajoriteSimple,
           "recente": RegleMajoriteRecente}
 
 
-def lancer_serie(nom_regle, n, max_tours, graines):
+def lancer_serie(nom_regle, n, max_tours, graines, part_pro_rouge=0, bonus=2):
     regle = REGLES[nom_regle]()
     resultats = []
     for graine in graines:
-        r = jouer_partie(n, regle, max_tours, graine)
+        r = jouer_partie(n, regle, max_tours, graine, part_pro_rouge, bonus)
         r["graine"] = graine
         resultats.append(r)
     return resultats
@@ -95,6 +95,8 @@ def main():
     parser.add_argument("--max-tours", type=int, default=300)
     parser.add_argument("--graines", type=int, default=70)
     parser.add_argument("--seed-depart", type=int, default=0)
+    parser.add_argument("--part-pro-rouge", type=float, default=0)
+    parser.add_argument("--bonus", type=int, default=2)
     args = parser.parse_args()
 
     graines = range(args.seed_depart, args.seed_depart + args.graines)
@@ -105,11 +107,12 @@ def main():
         noms = [args.regle]
 
     for nom in noms:
-        resultats = lancer_serie(nom, args.n, args.max_tours, graines)
+        resultats = lancer_serie(nom, args.n, args.max_tours, graines, args.part_pro_rouge, args.bonus)
         stats = statistiques(resultats)
         afficher(nom, stats)
         fin = args.seed_depart + args.graines - 1
-        chemin = f"resultats/{nom}_n{args.n}_t{args.max_tours}_g{args.seed_depart}-{fin}.csv"
+        suffixe = f"_p{args.part_pro_rouge}_b{args.bonus}" if args.part_pro_rouge > 0 else ""
+        chemin = f"resultats/{nom}_n{args.n}_t{args.max_tours}_g{args.seed_depart}-{fin}{suffixe}.csv"
         exporter_csv(resultats, chemin)
         tracer(nom, resultats, chemin.replace(".csv", ".png"))
 
