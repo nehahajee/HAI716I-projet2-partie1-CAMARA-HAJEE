@@ -147,8 +147,8 @@ convergence.
 
 \texttt{regles.py} contient une règle équivalente (\texttt{RegleCopiePartenaire}). La règle de test est néanmoins conservée
 dans \texttt{test\_moteur.py} : un test unitaire du moteur ne doit pas dépendre d'un autre module, sans quoi une erreur dans
-une règle ferait échouer les tests du moteur. Les règles sont testées séparément dans \texttt{test\_regles.py}. Le
-fonctionnement conjoint du moteur et des quatre règles relève d'un test d'intégration, prévu dans \texttt{test\_integration.py}.
+une règle ferait échouer les tests du moteur. Les règles sont testées séparément dans \texttt{test\_regles.py}, et leur
+fonctionnement avec le moteur est vérifié en lançant \texttt{experiences.py} sur les quatre règles.
 
 \subsection{Règles du cours utilisées}
 Les deux règles du cours ont été implémentées par Zéinab dans \texttt{regles.py} ; elles sont issues de la diapositive 49 du
@@ -185,7 +185,7 @@ Gains asymétriques.
 
 \subsection{Mesures}
 Une partie isolée ne dit rien de fiable : \texttt{experiences.py} lance une série de parties, une par graine, et en tire des
-statistiques. Le dictionnaire \texttt{REGLES} associe un nom à chaque classe de règle, choisie par l'option \texttt{--regle} ;
+statistiques. Le dictionnaire \texttt{REGLES} associe un nom à chaque classe de règle, choisie par l'option \texttt{-{}-regle} ;
 ajouter une règle ne demande aucune modification du moteur. Pour chaque règle, le programme calcule le taux de convergence,
 la moyenne, la médiane, le minimum et le maximum du nombre de tours (sur les seules parties convergées), le nombre de victoires
 de chaque couleur et le nombre de parties gagnées par la couleur majoritaire au départ. La médiane complète la moyenne, que
@@ -194,7 +194,7 @@ initiale de rouges) et un graphique de l'évolution de la proportion de rouges p
 \texttt{resultats/} ; le nom des fichiers contient les paramètres.
 
 \subsection{Résultats}
-Commande : \texttt{python3 experiences.py --regle toutes --n 30 --max-tours 300 --graines 70}.
+Commande : \texttt{python3 experiences.py -{}-regle toutes -{}-n 30 -{}-max-tours 300 -{}-graines 70}.
 \begin{center}
 \begin{tabular}{lcccc}
 \toprule
@@ -288,8 +288,9 @@ faut agréger plusieurs observations pour qu'une convention émerge.
 \subsection{Choix des modifications}
 En binôme, les quatre modifications sont appliquées. Voisinage et Gains asymétriques sont traitées dans ce journal, car elles
 portent sur le moteur : la première modifie la formation des paires, la seconde le calcul des gains. Têtus et Mémoire, traitées
-par Zéinab, portent principalement sur les règles et la mémoire des agents. Gains asymétriques présente un intérêt
-particulier : c'est la seule situation où HCR et la majorité simple doivent se distinguer.
+par Zéinab, portent principalement sur les règles et la mémoire des agents. Elles sont décrites dans son journal et
+mesurées avec \texttt{experiences\_etape3.py}, sur une population de 40 agents. Gains asymétriques présente un intérêt
+particulier, car c'est la seule situation où HCR et la majorité simple doivent se distinguer.
 
 \subsection{Voisinage}
 \subsubsection{Prédiction}
@@ -315,7 +316,7 @@ de coin a deux voisins, un agent de bord trois et un agent central quatre. La fo
 parcourt les agents dans un ordre aléatoire tiré par \texttt{rng}. Chaque agent encore libre choisit au hasard un voisin libre,
 et un agent dont tous les voisins sont déjà appariés ne joue pas ce tour. \texttt{jouer\_tour} et \texttt{jouer\_partie}
 reçoivent un paramètre \texttt{largeur}, qui vaut \texttt{None} par défaut et conserve alors l'appariement au hasard de
-l'étape 1, et \texttt{experiences.py} l'expose par l'option \texttt{--largeur}. Quatre tests ont été ajoutés (voisins d'un coin,
+l'étape 1, et \texttt{experiences.py} l'expose par l'option \texttt{-{}-largeur}. Quatre tests ont été ajoutés (voisins d'un coin,
 d'un bord et du centre, paires formées uniquement entre voisins, paires disjointes, identité avec le jeu de base sans
 grille), soit 21 tests réussis.
 
@@ -323,7 +324,7 @@ La copie du partenaire est lancée pour mémoire. Elle ne peut toujours pas conv
 échangent leurs couleurs et que le nombre de rouges reste constant, que la paire soit tirée au hasard ou entre voisins.
 
 \subsubsection{Résultats}
-Les mesures ont été lancées avec \texttt{python3 experiences.py --regle toutes --largeur 6}, avec les mêmes paramètres et les
+Les mesures ont été lancées avec \texttt{python3 experiences.py -{}-regle toutes -{}-largeur 6}, avec les mêmes paramètres et les
 mêmes graines qu'à l'étape 1 ($n = 30$, 300 tours au maximum, graines 0 à 69).
 \begin{center}
 \begin{tabular}{llcccc}
@@ -338,6 +339,12 @@ Copie du partenaire & les deux & 0/70 & -- & -- & -- \\
 \bottomrule
 \end{tabular}
 \end{center}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{captures/etape3_voisinage.png}
+  \caption{Sortie de \texttt{experiences.py -{}-regle toutes -{}-largeur 6}.}
+\end{figure}
 
 Parmi les 59 parties de la majorité simple qui ne convergent pas, 45 sont figées, la proportion de rouges ne bougeant plus du
 tout pendant les 100 derniers tours. Le blocage intervient vers le 106\textsuperscript{e} tour en médiane, avec une proportion
@@ -406,7 +413,7 @@ peuvent donc recevoir des gains différents. Dans \texttt{creer\_population}, le
 pro-rouge. Ce choix n'ajoute aucun tirage aléatoire, si bien que les couleurs initiales et les paires restent celles de
 l'étape 1 pour une même graine et que seuls les gains changent. Les couleurs étant tirées au hasard, prendre les premiers
 agents n'introduit aucun biais. Les paramètres \texttt{part\_pro\_rouge} et \texttt{bonus} ont des valeurs par défaut qui
-redonnent le jeu de base, et \texttt{experiences.py} les expose par les options \texttt{--part-pro-rouge} et \texttt{--bonus}.
+redonnent le jeu de base, et \texttt{experiences.py} les expose par les options \texttt{-{}-part-pro-rouge} et \texttt{-{}-bonus}.
 Quatre tests ont été ajoutés (gain d'un agent pro-rouge en rouge et en bleu, nombre d'agents pro-rouge, identité avec le jeu de
 base pour $p = 0$), soit 17 tests réussis.
 
@@ -414,8 +421,8 @@ Seules HCR et la majorité simple sont comparées. La majorité récente et la c
 sont donc insensibles à cette modification au même titre que la majorité simple.
 
 \subsubsection{Résultats}
-Les mesures ont été lancées avec \texttt{python3 experiences.py --regle hcr --part-pro-rouge p}, puis la même commande avec
-\texttt{--regle majorite}, pour $p$ valant 0.25, 0.5 et 0.75. La ligne
+Les mesures ont été lancées avec \texttt{python3 experiences.py -{}-regle hcr -{}-part-pro-rouge p}, puis la même commande avec
+\texttt{-{}-regle majorite}, pour $p$ valant 0.25, 0.5 et 0.75. La ligne
 $p = 0$ reprend les résultats de l'étape 1. La dernière colonne compte les parties gagnées par le rouge parmi les 23 qui
 démarrent avec une minorité de rouges.
 \begin{center}
@@ -433,6 +440,12 @@ $p$ & Règle & Convergées & Rouge / bleu & Tours méd. & Max & Rouge minoritair
 \bottomrule
 \end{tabular}
 \end{center}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{captures/etape3_gains.png}
+  \caption{Sortie de \texttt{experiences.py} pour HCR puis la majorité simple, avec $p$ valant 0.25, 0.5 et 0.75.}
+\end{figure}
 
 \begin{figure}[h]
   \centering
@@ -468,11 +481,12 @@ Depuis \texttt{partie2/}, après \texttt{pip install -r requirements.txt} dans u
 \toprule
 Résultat & Commande \\
 \midrule
-Tests & \texttt{python3 -m unittest -v test\_moteur.py test\_regles.py} \\
-Étapes 1 et 2 & \texttt{python3 experiences.py --regle toutes --n 30 --max-tours 300 --graines 70} \\
-Gains asymétriques & \texttt{python3 experiences.py --regle hcr --part-pro-rouge 0.75 --bonus 2} \\
- & (idem avec \texttt{--regle majorite}, et $p$ valant 0.25 et 0.5) \\
-Voisinage & \texttt{python3 experiences.py --regle toutes --largeur 6} \\
+Tests & \texttt{python3 -m unittest -v test\_moteur.py test\_regles.py test\_etape3.py} \\
+Étapes 1 et 2 & \texttt{python3 experiences.py -{}-regle toutes -{}-n 30 -{}-max-tours 300 -{}-graines 70} \\
+Gains asymétriques & \texttt{python3 experiences.py -{}-regle hcr -{}-part-pro-rouge 0.75 -{}-bonus 2} \\
+ & (idem avec \texttt{-{}-regle majorite}, et $p$ valant 0.25 et 0.5) \\
+Voisinage & \texttt{python3 experiences.py -{}-regle toutes -{}-largeur 6} \\
+Têtus et Mémoire & \texttt{python3 experiences\_etape3.py} \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -496,6 +510,11 @@ Le premier barème des gains (1 en cas de succès, 0 en cas d'échec) rendait la
 convergeait, chaque agent conservant sa couleur initiale (voir la section sur les règles du cours). Le barème a été remplacé
 par $+1/-1$, ce qui pénalise les échecs. Conclusion : lancer chaque règle avec le moteur dès son intégration, avant les
 mesures, pour détecter ce type d'incohérence.
+
+Les modifications Têtus et Mémoire ont été développées sur une version de \texttt{jeu.py} antérieure aux gains asymétriques
+et au voisinage, ce qui a provoqué un conflit lors de la fusion dans \texttt{develop}. Les deux versions ont été réunies en
+conservant tous les paramètres, chacun avec une valeur par défaut, et le calcul du gain par \texttt{calculer\_gain}. Les
+41 tests passent, et chaque série de mesures redonne, partie par partie, les mêmes résultats qu'avant la fusion.
 
 \section{Bilan}
 Le moteur fait émerger une convention sans chef ni vue d'ensemble. Avec l'appariement au hasard, les règles qui agrègent
