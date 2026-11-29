@@ -293,7 +293,21 @@ particulier : c'est la seule situation où HCR et la majorité simple doivent se
 
 \subsection{Voisinage}
 \subsubsection{Prédiction}
-% À écrire et commiter AVANT de lancer la moindre simulation.
+Les agents sont placés sur une grille de $6 \times 5$ cases pour $n = 30$. Leurs voisins sont les agents situés en
+haut, en bas, à gauche et à droite ; un agent sur un bord en a donc moins de quatre. À chaque tour, les agents sont parcourus
+dans un ordre aléatoire, et chacun ne peut jouer qu'avec un voisin qui n'a pas encore de partenaire, tiré au hasard. Un agent
+qui n'a plus de voisin libre ne joue pas ce tour. Les paramètres sont ceux de l'étape 1 (300 tours au maximum, graines 0 à 69),
+avec HCR, la majorité simple et la majorité récente, comparées à l'appariement au hasard.
+
+La convergence sera plus lente, avec au moins deux fois plus de tours en médiane qu'à l'étape 1
+(17 tours). Une partie des simulations, de l'ordre de 10 à 30\,\%, risque de ne pas converger avant 300 tours, surtout avec la
+majorité simple ; la majorité récente devrait mieux résister.
+
+Une couleur se propage désormais de proche en proche, au lieu de circuler dans toute la population. Cette
+propagation devrait faire apparaître des taches de couleur sur la grille. Ces taches peuvent se figer, surtout avec la
+majorité simple. Avec sa mémoire complète, un agent entouré de voisins de sa couleur accumule des observations qui la
+confirment, et la frontière entre deux taches ne bouge plus. Enfin, comme certains agents restent sans voisin libre, il y a
+moins de parties jouées par tour, ce qui ralentit aussi la convergence.
 \subsubsection{Mise en œuvre}
 % Modélisation : grille ou réseau, appariement avec un voisin libre, agent sans voisin libre qui ne joue pas.
 \subsubsection{Résultats}
@@ -303,13 +317,85 @@ particulier : c'est la seule situation où HCR et la majorité simple doivent se
 
 \subsection{Gains asymétriques}
 \subsubsection{Prédiction}
-% À écrire et commiter AVANT de lancer la moindre simulation.
+Tous les agents veulent se coordonner, mais certains préfèrent une des deux couleurs, comme dans le jeu
+cinéma / concert du cours 4. Il y a donc toujours deux équilibres, tous en rouge ou tous en bleu, mais ils ne rapportent pas
+autant à tout le monde. Une part $p$ des agents est \og pro-rouge \fg{}, et lorsqu'ils réussissent en rouge, ils gagnent $+2$ au
+lieu de $+1$. Les autres agents gardent les gains habituels ($+1$ en cas de succès, $-1$ en cas d'échec). On fait varier $p$
+(0, 25, 50 et 75\,\%), avec les paramètres de l'étape 1 ($n = 30$, 300 tours au maximum, graines 0 à 69), et on compare HCR
+et la majorité simple.
+
+La majorité simple devrait donner exactement les mêmes résultats qu'à l'étape 1, quel que soit
+$p$, avec 40 victoires rouges sur 70. HCR devrait se distinguer de la majorité simple dès que $p > 0$, et le rouge devrait gagner
+de plus en plus souvent quand $p$ augmente, par exemple plus de 80\,\% des parties pour $p = 75\,\%$, y compris des parties où
+le rouge est minoritaire au départ. Les deux règles devraient continuer à converger dans presque toutes les parties.
+
+La majorité simple ne lit que la couleur des partenaires, jamais les gains, la modification ne la touche
+donc pas. HCR, au contraire, compare les gains cumulés. Les agents pro-rouge accumulent plus de gains en rouge, donc ils restent en
+rouge plus longtemps et passent au rouge plus vite, ce qui entraîne les autres. La convergence devrait rester atteinte, car les
+deux couleurs sont toujours des équilibres. Même un agent pro-rouge a intérêt à porter le bleu si tout le monde est en bleu,
+puisqu'il gagne alors $+1$ au lieu de $-1$.
 \subsubsection{Mise en œuvre}
-% Modélisation : quelle couleur rapporte plus, à quels agents, lien avec le jeu cinéma / concert du cours 4.
+La classe \texttt{Agent} reçoit un attribut \texttt{bonus\_rouge}, qui vaut 1 par défaut et 2 pour un agent pro-rouge. Le gain
+n'est plus calculé une fois par paire mais une fois par agent, dans la fonction \texttt{calculer\_gain}. Un échec rapporte
+$-1$, une réussite en bleu $+1$ et une réussite en rouge la valeur de \texttt{bonus\_rouge}. Les deux agents d'une même paire
+peuvent donc recevoir des gains différents. Dans \texttt{creer\_population}, les \texttt{int(p * n)} premiers agents sont
+pro-rouge. Ce choix n'ajoute aucun tirage aléatoire, si bien que les couleurs initiales et les paires restent celles de
+l'étape 1 pour une même graine et que seuls les gains changent. Les couleurs étant tirées au hasard, prendre les premiers
+agents n'introduit aucun biais. Les paramètres \texttt{part\_pro\_rouge} et \texttt{bonus} ont des valeurs par défaut qui
+redonnent le jeu de base, et \texttt{experiences.py} les expose par les options \texttt{--part-pro-rouge} et \texttt{--bonus}.
+Quatre tests ont été ajoutés (gain d'un agent pro-rouge en rouge et en bleu, nombre d'agents pro-rouge, identité avec le jeu de
+base pour $p = 0$), soit 17 tests réussis.
+
+Seules HCR et la majorité simple sont comparées. La majorité récente et la copie du partenaire ne lisent pas les gains, elles
+sont donc insensibles à cette modification au même titre que la majorité simple.
+
 \subsubsection{Résultats}
-% Tableau + capture + commande avec graines.
+Les mesures ont été lancées avec \texttt{python3 experiences.py --regle hcr --part-pro-rouge p}, puis la même commande avec
+\texttt{--regle majorite}, pour $p$ valant 0.25, 0.5 et 0.75. La ligne
+$p = 0$ reprend les résultats de l'étape 1. La dernière colonne compte les parties gagnées par le rouge parmi les 23 qui
+démarrent avec une minorité de rouges.
+\begin{center}
+\begin{tabular}{llccccc}
+\toprule
+$p$ & Règle & Convergées & Rouge / bleu & Tours méd. & Max & Rouge minoritaire gagne \\
+\midrule
+0 & les deux & 70/70 & 40 / 30 & 17 & 59 & 1/23 \\
+0,25 & majorité & 70/70 & 40 / 30 & 17 & 59 & 1/23 \\
+0,25 & HCR & 70/70 & 51 / 19 & 19 & 45 & 5/23 \\
+0,5 & majorité & 70/70 & 40 / 30 & 17 & 59 & 1/23 \\
+0,5 & HCR & 70/70 & 56 / 14 & 15 & 76 & 9/23 \\
+0,75 & majorité & 70/70 & 40 / 30 & 17 & 59 & 1/23 \\
+0,75 & HCR & 70/70 & 59 / 11 & 15 & 157 & 12/23 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.75\linewidth]{captures/etape3_gains_hcr_p075.png}
+  \caption{HCR avec 75\,\% d'agents pro-rouge, proportion de rouges au fil des tours (graines 0 à 9).}
+\end{figure}
+
 \subsubsection{Analyse de l'écart}
-% Comparaison avec la prédiction et explication.
+La prédiction est confirmée sur l'essentiel. La majorité simple donne exactement les mêmes résultats qu'à l'étape 1 pour toutes
+les valeurs de $p$, partie par partie, puisqu'elle ne lit jamais les gains. HCR s'en sépare dès $p = 0.25$, et le rouge gagne
+de plus en plus souvent quand $p$ augmente, avec 51, 56 puis 59 victoires sur 70, soit 84\,\% pour $p = 75\,\%$, au-delà du
+seuil de 80\,\% annoncé. Le rouge l'emporte aussi de plus en plus souvent en partant minoritaire, 12 fois sur 23 pour
+$p = 75\,\%$ contre une seule fois sans bonus. Toutes les parties convergent.
+
+Ce résultat éclaire l'équivalence observée à l'étape 1. Avec des gains symétriques, choisir la couleur qui a le plus rapporté
+revient à choisir la couleur la plus vue, et les deux règles prennent la même décision à chaque tour. Elles ne mesurent pourtant
+pas la même chose. HCR tient compte de ce que rapporte chaque couleur, la majorité simple seulement de ce que l'agent observe.
+Dans un jeu de pure coordination, ces deux informations se confondent, et seule une asymétrie des gains les distingue.
+
+Trois points n'avaient pas été prévus. Le rouge ne gagne pas toujours, puisque le bleu l'emporte encore dans 11 parties pour
+$p = 75\,\%$. Lorsque le bleu est nettement majoritaire au départ, un agent pro-rouge entouré de bleus gagne $+1$ en bleu et
+$-1$ en rouge, et se coordonner lui rapporte plus que porter sa couleur préférée. Les deux équilibres subsistent, le bonus ne
+fait que déplacer le point de bascule. Ensuite, le nombre maximal de tours augmente fortement, de 59 sans bonus à 157 pour
+$p = 75\,\%$, alors que la médiane baisse de 17 à 15. Quand le départ est favorable au rouge, le bonus accélère la convergence,
+mais quand il est favorable au bleu, les agents pro-rouge résistent et la partie devient un bras de fer entre leur préférence
+et la pression de la majorité. Enfin, le bonus ne renverse jamais une majorité rouge, aucune des 33 parties démarrant avec une
+majorité de rouges ne finissant en bleu, ce qui est cohérent avec un bonus qui ne pousse que vers le rouge.
 
 \section{Refaire les résultats}
 Depuis \texttt{partie2/}, après \texttt{pip install -r requirements.txt} dans un environnement virtuel :

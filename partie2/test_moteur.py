@@ -97,6 +97,28 @@ class TestMoteur(unittest.TestCase):
         r = jouer_partie(20, CopierPartenaire(), 50, 42)
         self.assertEqual(len(r["historique"]), r["tours"] + 1)
 
+    def test_gain_pro_rouge(self):
+        a = Agent(ROUGE, CopierPartenaire(), bonus_rouge=2)
+        b = Agent(ROUGE, CopierPartenaire())
+        jouer_tour([a, b], random.Random(1))
+        self.assertEqual(a.memoire[-1].gain, 2)
+        self.assertEqual(b.memoire[-1].gain, 1)
+
+    def test_gain_pro_rouge_en_bleu(self):
+        a = Agent(BLEU, CopierPartenaire(), bonus_rouge=2)
+        b = Agent(BLEU, CopierPartenaire())
+        jouer_tour([a, b], random.Random(1))
+        self.assertEqual(a.memoire[-1].gain, 1)
+
+    def test_part_pro_rouge(self):
+        agents = creer_population(20, CopierPartenaire(), random.Random(1), part_pro_rouge=0.25)
+        self.assertEqual(sum(1 for a in agents if a.bonus_rouge == 2), 5)
+
+    def test_sans_pro_rouge_identique(self):
+        r1 = jouer_partie(20, CopierPartenaire(), 50, 42)
+        r2 = jouer_partie(20, CopierPartenaire(), 50, 42, part_pro_rouge=0)
+        self.assertEqual(r1, r2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -3,10 +3,11 @@ import random
 
 
 class Agent:
-    def __init__(self, couleur: str, regle: RegleMiseAJour) -> None:
+    def __init__(self, couleur: str, regle: RegleMiseAJour, bonus_rouge: int = 1) -> None:
         self.couleur: str = couleur
         self.memoire: list[Observation] = []
         self.regle = regle
+        self.bonus_rouge = bonus_rouge
 
     def ajout_observation(self, obs):
         self.memoire.append(obs)
@@ -15,11 +16,15 @@ class Agent:
         self.couleur = self.regle.choisir_couleur(self.memoire, self.couleur, rng)
 
 
-def creer_population(n, regle, rng):
+def creer_population(n, regle, rng, part_pro_rouge=0, bonus=2):
+    nb_pro_rouge = int(part_pro_rouge * n)
     population = []
-    for _ in range(n):
+    for i in range(n):
         couleur = rng.choice([ROUGE, BLEU])
-        population.append(Agent(couleur, regle))
+        if i < nb_pro_rouge:
+            population.append(Agent(couleur, regle, bonus))
+        else:
+            population.append(Agent(couleur, regle))
     return population
 
 
@@ -32,15 +37,19 @@ def former_paires(agents, rng):
     return couples
 
 
+def calculer_gain(agent, partenaire):
+    if agent.couleur != partenaire.couleur:
+        return -1
+    if agent.couleur == ROUGE:
+        return agent.bonus_rouge
+    return 1
+
+
 def jouer_tour(agents, rng):
     paires = former_paires(agents, rng)
     for a, b in paires:
-        if a.couleur == b.couleur:
-            gain = 1
-        else:
-            gain = -1
-        a.ajout_observation(Observation(a.couleur, b.couleur, gain))
-        b.ajout_observation(Observation(b.couleur, a.couleur, gain))
+        a.ajout_observation(Observation(a.couleur, b.couleur, calculer_gain(a, b)))
+        b.ajout_observation(Observation(b.couleur, a.couleur, calculer_gain(b, a)))
 
     for a, b in paires:
         a.mettre_a_jour(rng)
@@ -55,9 +64,9 @@ def proportion_rouges(agents):
     return sum(1 for a in agents if a.couleur == ROUGE) / len(agents)
 
 
-def jouer_partie(n, regle, max_tours, graine):
+def jouer_partie(n, regle, max_tours, graine, part_pro_rouge=0, bonus=2):
     rng = random.Random(graine)
-    agents = creer_population(n, regle, rng)
+    agents = creer_population(n, regle, rng, part_pro_rouge, bonus)
     historique = [proportion_rouges(agents)]
 
     if est_converge(agents):
