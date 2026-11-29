@@ -10,7 +10,8 @@ from regles import (
     RegleMajoriteSimple,
     RegleHCR,
     RegleCopiePartenaire,
-    RegleMajoriteRecente
+    RegleMajoriteRecente,
+    RegleTetu
 )
 
 
@@ -59,7 +60,7 @@ class TestRegleHCR(unittest.TestCase):
         memoire = [
             Observation(ROUGE, ROUGE, 1),
             Observation(ROUGE, BLEU, 0),
-            Observation(BLEU, BLEU, 0)
+            Observation(BLEU, BLEU, 1)
         ]
 
         resultat = self.regle.choisir_couleur(memoire, BLEU, None)
@@ -168,6 +169,18 @@ class TestRegleMajoriteRecente(unittest.TestCase):
 
         self.assertEqual(resultat, BLEU)
 
+
+class TestRegleTetu(unittest.TestCase):
+
+    def test_conserve_rouge(self):
+        regle = RegleTetu()
+        resultat = regle.choisir_couleur([], ROUGE, Random(1))
+        self.assertEqual(resultat, ROUGE)
+
+    def test_conserve_bleu(self):
+        regle = RegleTetu()
+        resultat = regle.choisir_couleur([], BLEU, Random(1))
+        self.assertEqual(resultat, BLEU)
 
 if __name__ == "__main__":
     unittest.main()
