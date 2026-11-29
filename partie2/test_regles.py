@@ -59,13 +59,13 @@ class TestRegleHCR(unittest.TestCase):
     def test_choisit_couleur_plus_rentable(self):
         memoire = [
             Observation(ROUGE, ROUGE, 1),
-            Observation(ROUGE, BLEU, 0),
+            Observation(ROUGE, BLEU, -1),
             Observation(BLEU, BLEU, 1)
         ]
 
         resultat = self.regle.choisir_couleur(memoire, BLEU, None)
 
-        self.assertEqual(resultat, ROUGE)
+        self.assertEqual(resultat, BLEU)
 
 
     def test_egalite_conserve_couleur(self):
@@ -86,25 +86,22 @@ class TestRegleHCR(unittest.TestCase):
 
 
     
-    def test_hcr_differe_de_la_majorite_simple(self):
+    def test_hcr_equivalente_a_majorite_simple(self):
         memoire = [
             Observation(ROUGE, ROUGE, 1),
-            Observation(ROUGE, BLEU, 0),
+            Observation(ROUGE, BLEU, -1),
             Observation(BLEU, BLEU, 1)
         ]
 
-        regle_hcr = RegleHCR()
-        regle_majorite = RegleMajoriteSimple()
-
-        resultat_hcr = regle_hcr.choisir_couleur(
-            memoire, ROUGE, Random(1)
+        resultat_hcr = self.regle.choisir_couleur(
+            memoire, ROUGE, None
         )
 
-        resultat_majorite = regle_majorite.choisir_couleur(
-            memoire, ROUGE, Random(1)
+        resultat_majorite = RegleMajoriteSimple().choisir_couleur(
+            memoire, ROUGE, None
         )
 
-        self.assertEqual(resultat_hcr, ROUGE)
+        self.assertEqual(resultat_hcr, BLEU)
         self.assertEqual(resultat_majorite, BLEU)
 
 

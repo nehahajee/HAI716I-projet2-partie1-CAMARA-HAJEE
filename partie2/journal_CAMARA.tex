@@ -134,16 +134,23 @@ de l'agent.
 
 \subsubsection{Plus forte récompense cumulée (HCR)}
 
-La règle de la plus forte récompense cumulée consiste à choisir
-la couleur qui a rapporté le plus de gains à l'agent depuis
-le début de la simulation.
+La règle de la plus forte récompense cumulée consiste
+à choisir la couleur qui a rapporté le plus de gains
+à l'agent depuis le début de la simulation.
 
-L'agent compare les gains cumulés obtenus lorsqu'il portait
-chaque couleur et privilégie celle qui lui a rapporté le plus.
+Dans notre implémentation, une rencontre rapporte
+un gain de $+1$ lorsque les deux agents portent
+la même couleur et un gain de $-1$ lorsqu'ils
+portent des couleurs différentes.
 
-En cas d'égalité, nous prévoyons de conserver sa couleur actuelle.
-Il s'agit d'un choix d'implémentation destiné à éviter un
-changement de couleur sans avantage constaté.
+Le gain est ajouté au cumul de la couleur que
+l'agent portait effectivement pendant la rencontre.
+En cas d'égalité entre les gains cumulés,
+l'agent conserve sa couleur actuelle.
+
+Ce choix permet de prendre en compte aussi bien
+les rencontres réussies que les rencontres
+infructueuses.
 
 \paragraph{Origine :}
 Ces deux règles sont présentées dans le support du CM5
@@ -225,6 +232,15 @@ Commande : \texttt{python -m unittest -v test\_regles.py}.
 \end{figure}
 
 
+\paragraph{NB:}Avec notre convention de gains et notre méthode
+de calcul, nous constatons que HCR conduit aux
+mêmes décisions que la majorité simple.
+
+En effet, chaque rencontre avec un partenaire
+d'une couleur donnée favorise cette couleur
+dans la comparaison des gains cumulés,
+indépendamment de la couleur portée par l'agent
+au moment de la rencontre.
 
 
 \subsection{Tests des modifications : Têtus et Mémoire}
@@ -603,7 +619,7 @@ Commande : \texttt{python experiences\_etape3.py}.
 
 \subsubsection{Résultats}
 
-\paragraph{Influence de la taille de mémoire $k$.}
+\paragraph{Influence de la taille de mémoire $k$ :}
 
 \begin{center}
 \begin{tabular}{lccc}
@@ -623,7 +639,7 @@ zéro périodique, correspondant à la mémoire complète,
 sert de référence. Elle est représentée par l'expérience
 avec 0\,\% d'agents têtus.
 
-\paragraph{Influence de la période de remise à zéro $T$.}
+\paragraph{Influence de la période de remise à zéro $T$ :}
 
 \begin{center}
 \begin{tabular}{lccc}
@@ -682,6 +698,101 @@ la vitesse de convergence reste limité dans nos expériences.
     différentes tailles de mémoire et périodes de remise à zéro.}
     \label{fig:comparaison-memoire}
 \end{figure}
+
+
+\clearpage
+\section{Difficultés rencontrées}
+
+Au cours du développement, nous avons rencontré plusieurs
+difficultés, aussi bien dans la conception que dans
+l'implémentation et l'interprétation des règles.
+
+\subsection{Définition de la règle HCR}
+
+L'une des principales difficultés a concerné
+l'interprétation de la règle de la plus forte récompense
+cumulée (HCR).
+
+Nous nous sommes notamment interrogés sur la manière
+de comptabiliser les gains associés à chaque couleur,
+ainsi que sur le comportement à adopter lorsque
+les gains cumulés sont identiques.
+
+Après avoir sollicité l'avis de l'enseignant, nous avons
+retenu une convention dans laquelle une rencontre
+entre deux agents portant la même couleur rapporte
+$+1$, tandis qu'une rencontre entre deux agents
+portant des couleurs différentes rapporte $-1$.
+En cas d'égalité des gains cumulés, l'agent conserve
+sa couleur actuelle.
+
+Ce choix nous a également permis de constater que,
+dans notre implémentation, HCR conduit aux mêmes
+décisions que la majorité simple.
+
+\subsection{Gestion de la mémoire}
+
+L'ajout de la mémoire limitée et de sa remise à zéro
+périodique a nécessité une attention particulière
+afin de garantir que seules les observations prévues
+soient prises en compte par les règles.
+
+Nous avons notamment dû distinguer la limitation
+du nombre d'observations conservées de la suppression
+périodique de l'ensemble de la mémoire.
+
+\subsection{Interprétation des résultats}
+
+Une autre difficulté a été l'interprétation des
+résultats expérimentaux. Les simulations étant
+soumises à des rencontres et à des initialisations
+aléatoires, les résultats peuvent varier d'une
+graine à une autre.
+
+Nous avons donc utilisé plusieurs graines afin
+d'obtenir des observations plus représentatives
+et de comparer les différentes configurations
+sur un même ensemble de simulations.
+
+
+\section{Conclusion}
+
+Ce projet nous a permis de concevoir et d'étudier
+une simulation multi-agents autour du jeu du tee-shirt.
+Nous avons mis en œuvre plusieurs règles de mise à jour,
+puis étudié leur comportement à travers différentes
+expériences.
+
+Les expériences réalisées nous ont permis d'observer
+l'influence des règles de décision, de la présence
+d'agents têtus et des paramètres liés à la mémoire
+sur l'évolution de la population et l'apparition
+d'un consensus.
+
+Concernant les agents têtus, les résultats montrent
+que l'augmentation de leur proportion réduit fortement
+le taux de convergence. Pour la mémoire, les expériences
+montrent que sa taille et sa période de remise à zéro
+peuvent influencer la vitesse de convergence.
+En particulier, une mémoire limitée à une seule
+observation n'a permis aucune convergence dans les
+70 simulations réalisées.
+
+Ce travail nous a également permis de mieux comprendre
+l'importance des choix de conception et de leur
+justification. Certaines règles peuvent notamment
+présenter des comportements équivalents selon
+la convention retenue pour les gains.
+
+Enfin, ce projet nous a permis de mettre en pratique
+la programmation orientée objet, la conception
+d'interfaces communes, les tests unitaires et
+l'expérimentation reproductible.
+
+Il nous a surtout montré l'intérêt de confronter
+les hypothèses formulées avant les simulations
+aux résultats réellement observés.
+
 
 
 \end{document}
