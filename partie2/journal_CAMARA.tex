@@ -143,6 +143,12 @@ En cas d'égalité, nous prévoyons de conserver sa couleur actuelle.
 Il s'agit d'un choix d'implémentation destiné à éviter un
 changement de couleur sans avantage constaté.
 
+\paragraph{Origine :}
+Ces deux règles sont présentées dans le support du CM5
+"Communiquer et coopérer", à la diapositive 49, dans
+la partie consacrée aux normes et aux lois sociales.
+Elles constituent les règles de référence de notre étude.
+
 \subsection{Règles supplémentaires}
 
 \subsubsection{Copie du partenaire}
@@ -167,6 +173,13 @@ plus anciennes ne sont donc pas prises en compte dans la décision.
 
 Si les deux couleurs ont été observées autant de fois, l'agent
 conserve sa couleur actuelle.
+
+\paragraph{Origine :}
+Ces deux règles ne figurent pas parmi les règles du jeu
+du tee-shirt présentées dans le support du CM5.
+Elles sont étudiées ici comme deux approches supplémentaires :
+l'imitation du dernier partenaire rencontré et la prise
+en compte des observations les plus récentes.
 
 \section{Hypothèses et prédictions}
 
@@ -225,5 +238,38 @@ cela traduise une véritable tendance dans la population.
 
 Nous nous attendons donc à ce que cette règle soit plus réactive
 que la majorité simple, mais potentiellement moins stable.
+
+
+\subsection{Comparaison prévisionnelle des règles}
+
+Avant les expériences, nous formulons également des
+hypothèses concernant la vitesse et la fiabilité de
+convergence des différentes règles.
+
+Nous faisons l'hypothèse que la copie du partenaire pourrait
+provoquer une propagation rapide des couleurs, car chaque
+agent adopte directement la couleur de son dernier partenaire.
+Cependant, cette rapidité pourrait s'accompagner d'une
+stabilité plus faible.
+
+La majorité simple pourrait conduire à une évolution plus
+progressive, puisqu'elle prend en compte l'ensemble des
+observations disponibles. Nous nous attendons à ce qu'elle
+soit moins sensible à une rencontre isolée.
+
+La majorité récente pourrait réagir plus rapidement aux
+changements de comportement, mais être davantage sensible
+aux fluctuations aléatoires.
+
+Enfin, nous pensons que HCR pourrait favoriser la couleur
+ayant apporté le plus de récompenses à chaque agent.
+Toutefois, son efficacité dépendra de la répartition des
+gains et des expériences passées de chaque agent.
+
+Ces hypothèses seront confrontées aux résultats des
+simulations afin de déterminer quelle règle permet
+d'atteindre un consensus le plus rapidement et laquelle
+permet de l'atteindre le plus sûrement.
+
 
 \end{document}

@@ -1,4 +1,3 @@
-```python
 """
 Contrat commun du jeu du tee-shirt (HAI716I, projet 2, partie 2).
 
@@ -93,4 +92,3 @@ class ParametresSimulation:
         self.nombre_agents = nombre_agents
         self.max_tours = max_tours
         self.graine = graine
-```
