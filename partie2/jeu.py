@@ -37,6 +37,39 @@ def former_paires(agents, rng):
     return couples
 
 
+def voisins(i, n, largeur):
+    ligne, colonne = divmod(i, largeur)
+    resultat = []
+    if ligne > 0:
+        resultat.append(i - largeur)
+    if i + largeur < n:
+        resultat.append(i + largeur)
+    if colonne > 0:
+        resultat.append(i - 1)
+    if colonne < largeur - 1 and i + 1 < n:
+        resultat.append(i + 1)
+    return resultat
+
+
+def former_paires_voisinage(agents, rng, largeur):
+    n = len(agents)
+    ordre = list(range(n))
+    rng.shuffle(ordre)
+    libre = [True] * n
+    couples = []
+    for i in ordre:
+        if not libre[i]:
+            continue
+        candidats = [j for j in voisins(i, n, largeur) if libre[j]]
+        if not candidats:
+            continue
+        j = rng.choice(candidats)
+        libre[i] = False
+        libre[j] = False
+        couples.append((agents[i], agents[j]))
+    return couples
+
+
 def calculer_gain(agent, partenaire):
     if agent.couleur != partenaire.couleur:
         return -1
@@ -45,8 +78,11 @@ def calculer_gain(agent, partenaire):
     return 1
 
 
-def jouer_tour(agents, rng):
-    paires = former_paires(agents, rng)
+def jouer_tour(agents, rng, largeur=None):
+    if largeur:
+        paires = former_paires_voisinage(agents, rng, largeur)
+    else:
+        paires = former_paires(agents, rng)
     for a, b in paires:
         a.ajout_observation(Observation(a.couleur, b.couleur, calculer_gain(a, b)))
         b.ajout_observation(Observation(b.couleur, a.couleur, calculer_gain(b, a)))
@@ -64,7 +100,7 @@ def proportion_rouges(agents):
     return sum(1 for a in agents if a.couleur == ROUGE) / len(agents)
 
 
-def jouer_partie(n, regle, max_tours, graine, part_pro_rouge=0, bonus=2):
+def jouer_partie(n, regle, max_tours, graine, part_pro_rouge=0, bonus=2, largeur=None):
     rng = random.Random(graine)
     agents = creer_population(n, regle, rng, part_pro_rouge, bonus)
     historique = [proportion_rouges(agents)]
@@ -73,7 +109,7 @@ def jouer_partie(n, regle, max_tours, graine, part_pro_rouge=0, bonus=2):
         return {"converge": True, "tours": 0, "couleur": agents[0].couleur, "historique": historique}
 
     for tour in range(1, max_tours + 1):
-        jouer_tour(agents, rng)
+        jouer_tour(agents, rng, largeur)
         historique.append(proportion_rouges(agents))
         if est_converge(agents):
             return {"converge": True, "tours": tour, "couleur": agents[0].couleur, "historique": historique}
